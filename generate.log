@@ -3876,3 +3876,19 @@ To https://github.com/tychejin1218/daily-tech-digest.git
 ⊙ React 이미 존재 — 건너뜀
 ⊙ Kotlin 이미 존재 — 건너뜀
 [2026-11-27] 다이제스트 생성 완료!
+[main 8f79ef4] Daily tech digest - 2026-11-27 (2026-11-27(2).md)
+ 2 files changed, 63 insertions(+)
+ create mode 100644 springboot/2026-11/2026-11-27.md
+To https://github.com/tychejin1218/daily-tech-digest.git
+   83d1ee4..8f79ef4  main -> main
+[2026-11-27] GitHub push 완료!
+[2026-11-28] 다이제스트 생성 시작... (2026-11-28.md) [아키텍처: Lv5 AI 시대 아키텍처 (Day 150)]
+✓ IT 뉴스 완료 → 2026-11-28.md
+✗ Java 실패 (exit=1) — stderr: 
+   stdout 시작: API Error: Stream idle timeout - partial response received
+✓ Spring Boot 완료 → 2026-11-28.md
+✓ Database 완료 → 2026-11-28.md
+✓ 아키텍처 (Lv5 AI 시대 아키텍처 (Day 150)) 완료 → 2026-11-28.md
+✓ React 완료 → 2026-11-28.md
+✓ Kotlin 완료 → 2026-11-28.md
+[2026-11-28] 다이제스트 생성 완료!

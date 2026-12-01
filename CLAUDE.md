@@ -24,7 +24,7 @@ daily-tech-digest/
 │   └── jpa/             # JPA 큐레이션 가이드(번호 파일) — 일일분 아님, 중복 방지 대상 제외
 ├── springboot/YYYY-MM/  # Spring Boot 팁 (2개 항목) — 월별 폴더
 ├── database/YYYY-MM/    # Database 팁 (2개 항목) — 월별 폴더
-├── architecture/YYYY-MM/ # 아키텍처 (1개 항목, AI 시대 시스템 설계) — 월별 폴더
+├── architecture/YYYY-MM/ # 아키텍처 (1개 항목, 일반 백엔드 아키텍처 — Lv1~5를 10일 단위로 순환, AI 주제 제외) — 월별 폴더
 ├── react/YYYY-MM/       # React 기초 (2개 항목) — 월별 폴더
 ├── kotlin/YYYY-MM/      # Kotlin 기초 (2개 항목) — 월별 폴더
 └── generate.sh          # 생성 스크립트

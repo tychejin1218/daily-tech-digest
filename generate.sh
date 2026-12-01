@@ -88,7 +88,8 @@ get_filename() {
 # 월 폴더(YYYY-MM)만 대상으로 하여 java/jpa 같은 비날짜 폴더는 자동 제외, 월 경계에서도 직전 달 주제까지 참조
 get_recent_topics() {
   local cat_dir="$1"   # 카테고리 루트 (예: $BASE_DIR/java)
-  ls -t "$cat_dir"/[0-9][0-9][0-9][0-9]-[0-9][0-9]/*.md 2>/dev/null | head -10 | xargs grep "^### " 2>/dev/null | sed 's/.*### /- /' | sort -u
+  local n="${2:-10}"   # 참조할 최근 파일 수
+  ls -t "$cat_dir"/[0-9][0-9][0-9][0-9]-[0-9][0-9]/*.md 2>/dev/null | head -"$n" | xargs grep "^### " 2>/dev/null | sed 's/.*### /- /' | sort -u
 }
 
 JAVA_FILE=$(get_filename "$JAVA_DIR")
@@ -101,7 +102,7 @@ KOTLIN_FILE=$(get_filename "$KOTLIN_DIR")
 RECENT_JAVA=$(get_recent_topics "$BASE_DIR/java")
 RECENT_SPRING=$(get_recent_topics "$BASE_DIR/springboot")
 RECENT_DB=$(get_recent_topics "$BASE_DIR/database")
-RECENT_ARCH=$(get_recent_topics "$BASE_DIR/architecture")
+RECENT_ARCH=$(get_recent_topics "$BASE_DIR/architecture" 60)  # 10일 단위로 단계가 순환하므로 직전 순환분까지 확인
 RECENT_REACT=$(get_recent_topics "$BASE_DIR/react")
 RECENT_KOTLIN=$(get_recent_topics "$BASE_DIR/kotlin")
 
@@ -114,22 +115,20 @@ else
   ARCH_DAY=$((ARCH_COUNT + 1))
 fi
 
-if [ "$ARCH_DAY" -le 10 ]; then
-  ARCH_LEVEL="Lv1 기초 (Day $ARCH_DAY/10)"
-  ARCH_SCOPE="단일 서버·모놀리스 기본 패턴 — 레이어드 아키텍처(Controller-Service-Repository), 3-tier, REST API 설계 원칙, DTO/Entity/VO 분리, DI/IoC, 의존성 역전(DIP), 트랜잭션 경계 설계, 세션 vs JWT 인증 구조, 로깅·모니터링 기초, 단일 DB 구조의 장단점"
-elif [ "$ARCH_DAY" -le 20 ]; then
-  ARCH_LEVEL="Lv2 도메인·계층 설계 (Day $ARCH_DAY)"
-  ARCH_SCOPE="DDD(Bounded Context, Aggregate, Entity/VO), Clean Architecture 4계층, Hexagonal/Ports & Adapters, Onion, 도메인 이벤트, CQRS 기본(R/W 분리), 캐싱 전략(Cache-Aside, Write-Through, Write-Behind), API Gateway, BFF(Backend for Frontend), 모듈러 모놀리스"
-elif [ "$ARCH_DAY" -le 30 ]; then
-  ARCH_LEVEL="Lv3 분산 시스템 (Day $ARCH_DAY)"
-  ARCH_SCOPE="모놀리스→MSA 전환(Strangler Fig), 동기 통신(REST/gRPC) vs 비동기(Kafka/RabbitMQ), 이벤트 드리븐 아키텍처, Saga(Choreography vs Orchestration), Event Sourcing, CQRS+ES 조합, Outbox 패턴, 분산 트랜잭션 한계(2PC), API Composition, Idempotency 설계"
-elif [ "$ARCH_DAY" -le 40 ]; then
-  ARCH_LEVEL="Lv4 클라우드 네이티브·가용성 (Day $ARCH_DAY)"
-  ARCH_SCOPE="12-factor app, Kubernetes 기반 배포 패턴, Service Mesh(Istio/Linkerd), Circuit Breaker(Resilience4j), Rate Limiting, Bulkhead, Service Discovery, Load Balancing 전략, Auto Scaling, Multi-region/Active-Active, Observability(Tracing/Metrics/Logging)"
-else
-  ARCH_LEVEL="Lv5 AI 시대 아키텍처 (Day $ARCH_DAY)"
-  ARCH_SCOPE="RAG 아키텍처, Vector DB 통합(Pinecone/Weaviate/pgvector), LLM Gateway 패턴, Agent 시스템(Tool Use/ReAct/Planning), Semantic Cache, Hybrid Search(Vector+Keyword), LLM Routing/Fallback, Multi-Agent Orchestration, MLOps for LLM(Eval/Versioning), AI Observability(LangSmith/LangFuse)"
-fi
+# 10일 단위로 5개 단계를 순환 (Lv1→Lv5→Lv1…). AI 주제는 제외하고 일반 백엔드 아키텍처만 다룸
+ARCH_LV=$(( ((ARCH_DAY - 1) / 10) % 5 + 1 ))
+case "$ARCH_LV" in
+  1) ARCH_LEVEL="Lv1 기초 (Day $ARCH_DAY)"
+     ARCH_SCOPE="단일 서버·모놀리스 기본 패턴 — 레이어드 아키텍처(Controller-Service-Repository), 3-tier, REST API 설계 원칙, DTO/Entity/VO 분리, DI/IoC, 의존성 역전(DIP), 트랜잭션 경계 설계, 세션 vs JWT 인증 구조, 로깅·모니터링 기초, 단일 DB 구조의 장단점" ;;
+  2) ARCH_LEVEL="Lv2 도메인·계층 설계 (Day $ARCH_DAY)"
+     ARCH_SCOPE="DDD(Bounded Context, Aggregate, Entity/VO), Clean Architecture 4계층, Hexagonal/Ports & Adapters, Onion, 도메인 이벤트, CQRS 기본(R/W 분리), 캐싱 전략(Cache-Aside, Write-Through, Write-Behind), API Gateway, BFF(Backend for Frontend), 모듈러 모놀리스" ;;
+  3) ARCH_LEVEL="Lv3 분산 시스템 (Day $ARCH_DAY)"
+     ARCH_SCOPE="모놀리스→MSA 전환(Strangler Fig), 동기 통신(REST/gRPC) vs 비동기(Kafka/RabbitMQ), 이벤트 드리븐 아키텍처, Saga(Choreography vs Orchestration), Event Sourcing, CQRS+ES 조합, Outbox 패턴, 분산 트랜잭션 한계(2PC), API Composition, Idempotency 설계" ;;
+  4) ARCH_LEVEL="Lv4 클라우드 네이티브·가용성 (Day $ARCH_DAY)"
+     ARCH_SCOPE="12-factor app, Kubernetes 기반 배포 패턴, Service Mesh(Istio/Linkerd), Circuit Breaker(Resilience4j), Rate Limiting, Bulkhead, Service Discovery, Load Balancing 전략, Auto Scaling, Multi-region/Active-Active, Observability(Tracing/Metrics/Logging)" ;;
+  5) ARCH_LEVEL="Lv5 실전 시스템 설계 (Day $ARCH_DAY)"
+     ARCH_SCOPE="대용량 트래픽 대응, DB 레플리케이션·샤딩, 분산 락(Redis/DB), 메시지 큐 기반 비동기 처리, 대기열(선착순·티켓팅) 시스템, 알림/푸시 시스템, 결제 시스템(정합성·중복 결제 방지), 피드/타임라인, 채팅 시스템, URL 단축기, 대용량 배치·정산, 파일 업로드·CDN, 검색 시스템(Elasticsearch), 무중단 배포(Blue-Green/Canary), DB 마이그레이션 전략" ;;
+esac
 
 echo "[$DATE] 다이제스트 생성 시작... ($JAVA_FILE) [아키텍처: $ARCH_LEVEL]"
 
@@ -194,7 +193,7 @@ fi
 # 아키텍처 — 커리큘럼 단계에 따라 난이도를 점진적으로 올림
 if [ ! -s "$ARCH_DIR/${DATE}.md" ]; then
 run_claude "$ARCH_DIR/$ARCH_FILE" "아키텍처 ($ARCH_LEVEL)" <<EOF
-${PREAMBLE}오늘($DATE)은 백엔드 시니어 개발자 아키텍처 학습의 **$ARCH_LEVEL** 단계입니다. 아래 범위 내에서 아직 다루지 않은 주제 1개를 골라 한국어 마크다운으로 깊이 있게 작성해주세요.
+${PREAMBLE}오늘($DATE)은 백엔드 개발자 아키텍처 학습의 **$ARCH_LEVEL** 단계입니다. 아래 범위 내에서 아직 다루지 않은 주제 1개를 골라 한국어 마크다운으로 깊이 있게 작성해주세요.
 
 이번 단계 학습 범위:
 $ARCH_SCOPE
@@ -202,11 +201,11 @@ $ARCH_SCOPE
 지금까지 누적으로 이미 다룬 주제이므로 반드시 제외해주세요(중복 금지):
 ${RECENT_ARCH:-없음}
 
-독자: Java/Spring 백엔드 실무 경험은 있지만 AI·LLM·머신러닝 배경지식은 거의 없는 개발자.
+독자: Java/Spring 백엔드 실무 경험이 있는 주니어~미들 개발자. AI·LLM 관련 주제는 다루지 말 것.
 
 작성 가이드:
-- 처음 보는 사람도 이해할 수 있게 쉽게 설명. 전문 용어(예: 임베딩, 토큰, 벡터, 리랭커)는 처음 나올 때 괄호로 한 줄 풀이를 붙일 것.
-- 먼저 "이게 무엇이고 어떤 문제를 푸는지"를 백엔드 개발자에게 익숙한 개념(캐시, DB 인덱스, API 게이트웨이 등)에 빗대어 설명한 뒤 구조로 넘어갈 것.
+- 처음 보는 사람도 이해할 수 있게 쉽게 설명. 전문 용어(예: 멱등성, 샤딩, 레플리카, 서킷 브레이커)는 처음 나올 때 괄호로 한 줄 풀이를 붙일 것.
+- 먼저 "이게 무엇이고 어떤 문제를 푸는지"를 Spring 실무에서 겪는 상황이나 익숙한 개념에 빗대어 설명한 뒤 구조로 넘어갈 것.
 - 다이어그램(ASCII 또는 Mermaid) 1개 포함
 - 트레이드오프와 "언제 쓰고 언제 쓰면 안 되는지" 정리
 - 가상의 장애 스토리·특정 날짜/시각·지어낸 수치 금지. 실제 사례는 확실히 알려진 것만.

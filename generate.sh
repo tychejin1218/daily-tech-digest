@@ -5,18 +5,16 @@ MONTH=${MONTH:-${DATE:0:7}}
 BASE_DIR="/Users/daekyo/personal/daily-tech-digest"
 
 # 월별 폴더 (카테고리/YYYY-MM/)
-NEWS_DIR="$BASE_DIR/news/$MONTH"
 JAVA_DIR="$BASE_DIR/java/$MONTH"
 SPRING_DIR="$BASE_DIR/springboot/$MONTH"
 DB_DIR="$BASE_DIR/database/$MONTH"
 ARCH_DIR="$BASE_DIR/architecture/$MONTH"
 REACT_DIR="$BASE_DIR/react/$MONTH"
 KOTLIN_DIR="$BASE_DIR/kotlin/$MONTH"
-mkdir -p "$NEWS_DIR" "$JAVA_DIR" "$SPRING_DIR" "$DB_DIR" "$ARCH_DIR" "$REACT_DIR" "$KOTLIN_DIR"
+mkdir -p "$JAVA_DIR" "$SPRING_DIR" "$DB_DIR" "$ARCH_DIR" "$REACT_DIR" "$KOTLIN_DIR"
 
-# Catch-up 가드: 오늘 5개 카테고리 파일이 모두 존재하고 비어있지 않으면 종료 (launchd RunAtLoad 중복 실행 방지)
-if [ -s "$NEWS_DIR/${DATE}.md" ] && \
-   [ -s "$JAVA_DIR/${DATE}.md" ] && \
+# Catch-up 가드: 오늘 6개 카테고리 파일이 모두 존재하고 비어있지 않으면 종료 (launchd RunAtLoad 중복 실행 방지)
+if [ -s "$JAVA_DIR/${DATE}.md" ] && \
    [ -s "$SPRING_DIR/${DATE}.md" ] && \
    [ -s "$DB_DIR/${DATE}.md" ] && \
    [ -s "$ARCH_DIR/${DATE}.md" ] && \
@@ -93,7 +91,6 @@ get_recent_topics() {
   ls -t "$cat_dir"/[0-9][0-9][0-9][0-9]-[0-9][0-9]/*.md 2>/dev/null | head -10 | xargs grep "^### " 2>/dev/null | sed 's/.*### /- /' | sort -u
 }
 
-NEWS_FILE=$(get_filename "$NEWS_DIR")
 JAVA_FILE=$(get_filename "$JAVA_DIR")
 SPRING_FILE=$(get_filename "$SPRING_DIR")
 DB_FILE=$(get_filename "$DB_DIR")
@@ -101,7 +98,6 @@ ARCH_FILE=$(get_filename "$ARCH_DIR")
 REACT_FILE=$(get_filename "$REACT_DIR")
 KOTLIN_FILE=$(get_filename "$KOTLIN_DIR")
 
-RECENT_NEWS=$(get_recent_topics "$BASE_DIR/news")
 RECENT_JAVA=$(get_recent_topics "$BASE_DIR/java")
 RECENT_SPRING=$(get_recent_topics "$BASE_DIR/springboot")
 RECENT_DB=$(get_recent_topics "$BASE_DIR/database")
@@ -135,29 +131,11 @@ else
   ARCH_SCOPE="RAG 아키텍처, Vector DB 통합(Pinecone/Weaviate/pgvector), LLM Gateway 패턴, Agent 시스템(Tool Use/ReAct/Planning), Semantic Cache, Hybrid Search(Vector+Keyword), LLM Routing/Fallback, Multi-Agent Orchestration, MLOps for LLM(Eval/Versioning), AI Observability(LangSmith/LangFuse)"
 fi
 
-echo "[$DATE] 다이제스트 생성 시작... ($NEWS_FILE) [아키텍처: $ARCH_LEVEL]"
+echo "[$DATE] 다이제스트 생성 시작... ($JAVA_FILE) [아키텍처: $ARCH_LEVEL]"
 
 # [중요] 모든 카테고리 공통: 응답은 stdout으로 캡처되어 파일에 저장됨.
 # Claude가 "파일에 작성 완료했습니다" 같은 대화형 요약을 뱉으면 run_claude가 걸러내고 파일이 안 만들어짐.
 PREAMBLE=$'[중요 출력 형식 규칙]\n- 이 응답의 stdout이 그대로 마크다운 파일로 저장됩니다. 도구 사용, 파일 생성/저장 시도, 리드 문장, 진행 요약, 완료 안내를 절대 하지 마세요.\n- 응답 첫 문자는 반드시 `#` 세 개(### 제목) 로 시작해야 합니다. 리드 인사나 메타 설명 금지.\n- 요청한 콘텐츠 마크다운 그 자체만 출력하세요.\n\n'
-
-# IT 뉴스
-if [ ! -s "$NEWS_DIR/${DATE}.md" ]; then
-run_claude "$NEWS_DIR/$NEWS_FILE" "IT 뉴스" --allowedTools WebSearch <<EOF
-${PREAMBLE}오늘($DATE) 백엔드/서버/클라우드/AI 관련 최신 IT 뉴스 3개를 웹 검색으로 찾아서 한국어 마크다운으로 작성해주세요. AI 개발 도구, LLM API 활용, AI를 활용한 개발 트렌드 포함.
-
-최근에 이미 다룬 주제이므로 반드시 제외해주세요:
-${RECENT_NEWS:-없음}
-
-형식:
-### 제목
-설명 (2-3문장)
-
-> 💡 **왜 중요한가**: 한 문장
-EOF
-else
-echo "⊙ IT 뉴스 이미 존재 — 건너뜀"
-fi
 
 # Java
 if [ ! -s "$JAVA_DIR/${DATE}.md" ]; then
@@ -283,7 +261,7 @@ echo "[$DATE] 다이제스트 생성 완료!"
 if [ "${SKIP_GIT:-0}" != "1" ]; then
   cd "$BASE_DIR"
   git add .
-  git commit -m "Daily tech digest - $DATE ($NEWS_FILE)"
+  git commit -m "Daily tech digest - $DATE ($JAVA_FILE)"
   git push origin main
   echo "[$DATE] GitHub push 완료!"
 else

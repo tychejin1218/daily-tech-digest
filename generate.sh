@@ -99,12 +99,12 @@ ARCH_FILE=$(get_filename "$ARCH_DIR")
 REACT_FILE=$(get_filename "$REACT_DIR")
 KOTLIN_FILE=$(get_filename "$KOTLIN_DIR")
 
-RECENT_JAVA=$(get_recent_topics "$BASE_DIR/java")
-RECENT_SPRING=$(get_recent_topics "$BASE_DIR/springboot")
+RECENT_JAVA=$(get_recent_topics "$BASE_DIR/java" 60)
+RECENT_SPRING=$(get_recent_topics "$BASE_DIR/springboot" 60)
 RECENT_DB=$(get_recent_topics "$BASE_DIR/database" 60)  # 같은 주제 반복이 잦아 범위를 넓힘
 RECENT_ARCH=$(get_recent_topics "$BASE_DIR/architecture" 60)  # 10일 단위로 단계가 순환하므로 직전 순환분까지 확인
-RECENT_REACT=$(get_recent_topics "$BASE_DIR/react")
-RECENT_KOTLIN=$(get_recent_topics "$BASE_DIR/kotlin")
+RECENT_REACT=$(get_recent_topics "$BASE_DIR/react" 60)
+RECENT_KOTLIN=$(get_recent_topics "$BASE_DIR/kotlin" 60)
 
 # 아키텍처 커리큘럼 단계 자동 결정 — 메인 일일 파일(YYYY-MM-DD.md)만 카운트하여 오늘이 몇 일차인지 계산
 ARCH_COUNT=$(ls "$BASE_DIR/architecture"/[0-9][0-9][0-9][0-9]-[0-9][0-9]/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].md 2>/dev/null | wc -l | tr -d ' ')
@@ -139,14 +139,23 @@ PREAMBLE=$'[중요 출력 형식 규칙]\n- 이 응답의 stdout이 그대로 �
 # Java
 if [ ! -s "$JAVA_DIR/${DATE}.md" ]; then
 run_claude "$JAVA_DIR/$JAVA_FILE" "Java" <<EOF
-${PREAMBLE}오늘($DATE) Java 관련 지식/팁 2개를 한국어 마크다운으로 작성해주세요. Java 문법, JVM, 멀티스레딩, 람다/스트림, 최신 Java 버전 기능 등.
+${PREAMBLE}오늘($DATE) Java 실무 팁 2개를 한국어 마크다운으로 작성해주세요.
 
-최근에 이미 다룬 주제이므로 반드시 제외해주세요:
+독자: Spring Boot로 서비스를 개발하는 백엔드 개발자.
+주제 범위: 실무 코드에서 자주 쓰는 것 — 컬렉션·Stream·Optional 활용, equals/hashCode, 불변 객체, record·sealed·switch 패턴 매칭, 예외 처리 설계, 제네릭 기초, 동시성(ExecutorService, CompletableFuture, Virtual Thread, 동기화), 날짜/시간 API, 문자열 처리, JVM 메모리·GC 기초, 자주 하는 실수와 함정 등.
+금지: 거의 쓰이지 않는 단일 API 메서드 소개(예: HexFormat, Math.clamp, Duration.toMillisPart), JEP 번호 나열, JVM 내부 구현 세부사항.
+
+작성 가이드:
+- 처음 보는 사람도 이해할 수 있게 쉽게 설명. 전문 용어는 처음 나올 때 괄호로 한 줄 풀이.
+- 짧은 코드 예시 포함.
+- 항목당 약 1,000자 이내.
+
+최근에 이미 다룬 주제이므로 반드시 제외해주세요 (같은 API·어노테이션을 다른 각도로 다시 다루는 것도 중복으로 간주):
 ${RECENT_JAVA:-없음}
 
 형식:
-### 제목
-설명 (2-3문장)
+### 제목 (한 줄, 40자 이내. 번호·접두어·부제·대시 금지)
+설명 (2-3문장, 코드 블록 포함)
 
 > 💡 **왜 중요한가**: 한 문장
 EOF
@@ -157,14 +166,23 @@ fi
 # Spring Boot
 if [ ! -s "$SPRING_DIR/${DATE}.md" ]; then
 run_claude "$SPRING_DIR/$SPRING_FILE" "Spring Boot" <<EOF
-${PREAMBLE}오늘($DATE) Spring Boot 관련 지식/팁 2개를 한국어 마크다운으로 작성해주세요. 의존성 주입(DI), AOP, REST API, 시큐리티, 테스트, 성능 최적화 등.
+${PREAMBLE}오늘($DATE) Spring Boot 실무 팁 2개를 한국어 마크다운으로 작성해주세요.
 
-최근에 이미 다룬 주제이므로 반드시 제외해주세요:
+독자: Spring Boot로 REST API를 개발하는 백엔드 개발자.
+주제 범위: 실무에서 매일 쓰는 것 — DI와 빈 생명주기, 설정(application.yml, 프로필, @ConfigurationProperties), REST 컨트롤러·검증(@Valid)·예외 처리, @Transactional 기본, AOP, Spring Security 기초, 테스트(@SpringBootTest, @WebMvcTest, MockMvc), 캐시, 스케줄링·비동기, HTTP 클라이언트, Actuator·로깅, 자주 하는 실수와 함정 등.
+금지: 프레임워크 내부 구현 세부사항, 한 어노테이션의 극단적 엣지 케이스.
+
+작성 가이드:
+- 처음 보는 사람도 이해할 수 있게 쉽게 설명. 전문 용어는 처음 나올 때 괄호로 한 줄 풀이.
+- 짧은 코드 예시 포함.
+- 항목당 약 1,000자 이내.
+
+최근에 이미 다룬 주제이므로 반드시 제외해주세요 (같은 API·어노테이션을 다른 각도로 다시 다루는 것도 중복으로 간주):
 ${RECENT_SPRING:-없음}
 
 형식:
-### 제목
-설명 (2-3문장)
+### 제목 (한 줄, 40자 이내. 번호·접두어·부제·대시 금지)
+설명 (2-3문장, 코드 블록 포함)
 
 > 💡 **왜 중요한가**: 한 문장
 EOF
@@ -234,14 +252,23 @@ fi
 # React 기초
 if [ ! -s "$REACT_DIR/${DATE}.md" ]; then
 run_claude "$REACT_DIR/$REACT_FILE" "React" <<EOF
-${PREAMBLE}오늘($DATE) React 관련 기초 지식/팁 2개를 한국어 마크다운으로 작성해주세요. JSX, 컴포넌트(함수형), Props, State, Hooks(useState, useEffect, useRef, useMemo, useCallback, useContext), 이벤트 처리, 조건부 렌더링, 리스트 렌더링, 폼 처리, React Router, Context API, 상태관리(Redux/Zustand), 컴포넌트 라이프사이클, 커스텀 Hook, React 18+ 신기능 등.
+${PREAMBLE}오늘($DATE) React 기초 지식/팁 2개를 한국어 마크다운으로 작성해주세요.
 
-최근에 이미 다룬 주제이므로 반드시 제외해주세요:
+독자: 백엔드 개발자로 React는 입문 단계.
+주제 범위: JSX, 컴포넌트(함수형), Props, State, Hooks(useState, useEffect, useRef, useMemo, useCallback, useContext), 이벤트 처리, 조건부 렌더링, 리스트 렌더링, 폼 처리, React Router, Context API, 상태관리(Redux/Zustand), 커스텀 Hook, 데이터 fetching, React 18+ 신기능 등.
+금지: React 내부 구현(Fiber, 재조정 알고리즘 세부)과 고급 최적화 위주 주제.
+
+작성 가이드:
+- 처음 보는 사람도 이해할 수 있게 쉽게 설명. 전문 용어는 처음 나올 때 괄호로 한 줄 풀이.
+- 짧은 코드 예시 포함.
+- 항목당 약 1,000자 이내.
+
+최근에 이미 다룬 주제이므로 반드시 제외해주세요 (같은 API·어노테이션을 다른 각도로 다시 다루는 것도 중복으로 간주):
 ${RECENT_REACT:-없음}
 
 형식:
-### 제목
-설명 (2-3문장)
+### 제목 (한 줄, 40자 이내. 번호·접두어·부제·대시 금지)
+설명 (2-3문장, 코드 블록 포함)
 
 > 💡 **왜 중요한가**: 한 문장
 EOF
@@ -252,14 +279,23 @@ fi
 # Kotlin 기초
 if [ ! -s "$KOTLIN_DIR/${DATE}.md" ]; then
 run_claude "$KOTLIN_DIR/$KOTLIN_FILE" "Kotlin" <<EOF
-${PREAMBLE}오늘($DATE) Kotlin 관련 기초 지식/팁 2개를 한국어 마크다운으로 작성해주세요. 기본 문법(val/var, 타입 추론), null safety(?., ?:, !!), 데이터 클래스, sealed class, object/companion object, 확장 함수, 람다/고차 함수, 컬렉션 함수(map, filter, let, run, apply, also), 코루틴 기초(suspend, launch, async/await), 스코프 함수, Spring Boot + Kotlin 연동, Java와의 차이점 등.
+${PREAMBLE}오늘($DATE) Kotlin 기초 지식/팁 2개를 한국어 마크다운으로 작성해주세요.
 
-최근에 이미 다룬 주제이므로 반드시 제외해주세요:
+독자: Java 백엔드 개발자로 Kotlin은 입문 단계.
+주제 범위: 기본 문법(val/var, 타입 추론), null safety(?., ?:, !!), 데이터 클래스, sealed class, object/companion object, 확장 함수, 람다/고차 함수, 컬렉션 함수, 스코프 함수(let, run, apply, also, with), 코루틴 기초(suspend, launch, async/await), Spring Boot + Kotlin 연동, Java와의 차이점 등. Java 코드와 나란히 비교하면 좋음.
+금지: 컴파일러 내부 동작(바이트코드, CPS 변환, Continuation 구조 등)과 inline/crossinline/reified 같은 고급 주제 위주.
+
+작성 가이드:
+- 처음 보는 사람도 이해할 수 있게 쉽게 설명. 전문 용어는 처음 나올 때 괄호로 한 줄 풀이.
+- 짧은 코드 예시 포함.
+- 항목당 약 1,000자 이내.
+
+최근에 이미 다룬 주제이므로 반드시 제외해주세요 (같은 API·어노테이션을 다른 각도로 다시 다루는 것도 중복으로 간주):
 ${RECENT_KOTLIN:-없음}
 
 형식:
-### 제목
-설명 (2-3문장)
+### 제목 (한 줄, 40자 이내. 번호·접두어·부제·대시 금지)
+설명 (2-3문장, 코드 블록 포함)
 
 > 💡 **왜 중요한가**: 한 문장
 EOF

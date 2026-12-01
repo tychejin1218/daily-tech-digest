@@ -101,7 +101,7 @@ KOTLIN_FILE=$(get_filename "$KOTLIN_DIR")
 
 RECENT_JAVA=$(get_recent_topics "$BASE_DIR/java")
 RECENT_SPRING=$(get_recent_topics "$BASE_DIR/springboot")
-RECENT_DB=$(get_recent_topics "$BASE_DIR/database")
+RECENT_DB=$(get_recent_topics "$BASE_DIR/database" 60)  # 같은 주제 반복이 잦아 범위를 넓힘
 RECENT_ARCH=$(get_recent_topics "$BASE_DIR/architecture" 60)  # 10일 단위로 단계가 순환하므로 직전 순환분까지 확인
 RECENT_REACT=$(get_recent_topics "$BASE_DIR/react")
 RECENT_KOTLIN=$(get_recent_topics "$BASE_DIR/kotlin")
@@ -175,14 +175,23 @@ fi
 # Database
 if [ ! -s "$DB_DIR/${DATE}.md" ]; then
 run_claude "$DB_DIR/$DB_FILE" "Database" <<EOF
-${PREAMBLE}오늘($DATE) Database 관련 지식/팁 2개를 한국어 마크다운으로 작성해주세요. SQL, 인덱스, 트랜잭션, 쿼리 최적화, NoSQL, JPA/Hibernate 등.
+${PREAMBLE}오늘($DATE) Database 관련 실무 팁 2개를 한국어 마크다운으로 작성해주세요.
+
+독자: Spring Boot + JPA로 MySQL/PostgreSQL을 쓰는 백엔드 개발자 (DBA 아님).
+주제 범위: 실무에서 직접 마주치는 것 — 인덱스 설계(단일·복합·커버링), EXPLAIN 실행 계획 읽기, 쿼리 튜닝, JOIN·서브쿼리, 페이징(OFFSET vs 커서), 트랜잭션과 격리 수준, 락과 데드락, 낙관적/비관적 락, JPA N+1·fetch 전략·영속성 컨텍스트, 벌크 연산, 커넥션 풀, 정규화/반정규화, 스키마 설계, 마이그레이션, Redis 캐싱 기초 등.
+금지: DB 엔진 내부 구현 위주 주제(예: InnoDB Doublewrite Buffer, Change Buffer, Redo/Undo 로그 구조, XID Wraparound, TOAST, 페이지 저장 구조). 특정 DB 버전에만 있는 지엽적 기능도 피할 것.
+
+작성 가이드:
+- 처음 보는 사람도 이해할 수 있게 쉽게 설명. 전문 용어는 처음 나올 때 괄호로 한 줄 풀이.
+- 가능하면 짧은 SQL 또는 JPA 코드 예시 포함.
+- 항목당 약 1,000자 이내.
 
 최근에 이미 다룬 주제이므로 반드시 제외해주세요:
 ${RECENT_DB:-없음}
 
 형식:
-### 제목
-설명 (2-3문장)
+### 제목 (한 줄, 40자 이내. "Database Tip 1:" 같은 접두어·번호·부제·대시 금지)
+설명 (2-3문장, 필요하면 코드 블록)
 
 > 💡 **왜 중요한가**: 한 문장
 EOF

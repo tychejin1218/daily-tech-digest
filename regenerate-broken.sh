@@ -71,6 +71,12 @@ for cat in $CATS; do
   fi
 done
 
+# 2026-12-01 이전은 정리(어려운·중복 항목 삭제)로 비어 있는 날이 많으므로 누락 감지 대상에서 제외
+SCAN_FROM="${SCAN_FROM:-2026-12-01}"
+if [ -n "$first_date" ] && [[ "$first_date" < "$SCAN_FROM" ]]; then
+  first_date="$SCAN_FROM"
+fi
+
 if [ -z "$first_date" ]; then
   echo "  최초 날짜 파악 실패 — 스킵"
 else

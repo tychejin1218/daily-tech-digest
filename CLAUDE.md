@@ -7,11 +7,30 @@
 - **MD 파일 최상단에 `# 제목` 머리말 절대 금지** — `###`으로 바로 시작
 - 같은 날 또는 최근에 다룬 주제 반복 금지 (카테고리별 최근 파일 확인 필수)
 - 마지막 항목 뒤에 `---` 금지
+- **제목은 한 줄, 40자 이내** — 번호(`1.`)·접두어(`Database Tip 1:`)·부제·대시(—)로 이어붙이기 금지
+- 본문 안에 `###` 소제목 금지 — 소제목이 필요하면 `**굵은 글씨**`
+- 가상의 장애 스토리·날짜·지어낸 수치 금지
+
+## 콘텐츠 방향
+
+독자는 Spring Boot + JPA로 일하는 백엔드 개발자(React·Kotlin은 입문자, 아키텍처는 AI 배경지식 없음). 어렵거나 지엽적인 주제보다 **실무에서 바로 쓰는 내용**을 쉽게 설명한다.
+
+- 전문 용어는 처음 나올 때 괄호로 한 줄 풀이, 짧은 코드 예시 포함, 항목당 약 1,000자 이내 (아키텍처는 약 4,000자)
+- 카테고리별 금지 주제:
+  - **Java**: 잘 안 쓰는 단일 API 소개(HexFormat, Math.clamp 등), JEP 번호 나열, JVM 내부 구현
+  - **Spring Boot**: 프레임워크 내부 구현, 어노테이션 하나의 극단적 엣지 케이스
+  - **Database**: DB 엔진 내부 구현(Doublewrite Buffer, Change Buffer, Redo/Undo 로그, XID Wraparound, TOAST 등)
+  - **Architecture**: AI·LLM 주제
+  - **React**: 내부 구현(Fiber 등)·고급 최적화 위주 주제
+  - **Kotlin**: 컴파일러 내부(바이트코드, CPS 변환), inline/crossinline/reified 같은 고급 주제
+- **아키텍처 커리큘럼**: 아키텍처 파일 수로 일차를 계산해 Lv1 기초 → Lv2 도메인·계층 설계 → Lv3 분산 시스템 → Lv4 클라우드 네이티브·가용성 → Lv5 실전 시스템 설계를 10일 단위로 순환
 
 ## 명령어
 
 ```bash
 bash generate.sh          # 수동 실행 (생성 → git add . → commit → push 자동 수행)
+DATE=2026-11-29 SKIP_GIT=1 bash generate.sh  # 특정 날짜 백필 (커밋·푸시 생략)
+bash regenerate-broken.sh --dry-run          # 손상·누락 날짜 확인 (실행하면 재생성 + push)
 launchctl start com.daekyo.daily-tech-digest  # launchd 즉시 실행
 cat generate.log          # 실행 로그 확인
 ```
@@ -24,11 +43,14 @@ daily-tech-digest/
 │   └── jpa/             # JPA 큐레이션 가이드(번호 파일) — 일일분 아님, 중복 방지 대상 제외
 ├── springboot/YYYY-MM/  # Spring Boot 팁 (2개 항목) — 월별 폴더
 ├── database/YYYY-MM/    # Database 팁 (2개 항목) — 월별 폴더
-├── architecture/YYYY-MM/ # 아키텍처 (1개 항목, 일반 백엔드 아키텍처 — Lv1~5를 10일 단위로 순환, AI 주제 제외) — 월별 폴더
+├── architecture/YYYY-MM/ # 아키텍처 (1개 항목, 일반 백엔드 아키텍처) — 월별 폴더
 ├── react/YYYY-MM/       # React 기초 (2개 항목) — 월별 폴더
 ├── kotlin/YYYY-MM/      # Kotlin 기초 (2개 항목) — 월별 폴더
-└── generate.sh          # 생성 스크립트
+├── generate.sh          # 생성 스크립트
+└── regenerate-broken.sh # 손상 파일·완전 누락 날짜 백필 스크립트
 ```
+
+2026-12-01에 기존 파일을 정리했다: IT 뉴스 카테고리 삭제, 각 카테고리에서 어렵거나 반복된 항목을 지우고 주제별로 한 번씩만 남김, 제목을 한 줄로 정리. 그래서 이전 날짜에는 파일이 없는 날이 많고, `regenerate-broken.sh`는 2026-12-01 이후만 누락으로 판단한다(`SCAN_FROM`으로 변경 가능).
 
 파일 경로: `카테고리/YYYY-MM/YYYY-MM-DD.md` (일일분은 월 단위 폴더로 관리). 같은 날 재실행 시 `YYYY-MM-DD(2).md`, `(3).md` ...
 
@@ -50,7 +72,7 @@ daily-tech-digest/
 
 ## 중복 방지
 
-새 파일 작성 시 해당 카테고리의 월 폴더(`YYYY-MM`) 최근 파일을 읽고 `### 제목` 목록을 확인한 뒤 겹치는 주제를 피할 것. `generate.sh`는 월 폴더를 가로질러 최신 10개를 자동 확인하며(`java/jpa/` 같은 비날짜 폴더는 제외), 월이 바뀌어도 직전 달 주제까지 참조한다. 수동 작성 시에도 동일하게 적용.
+새 파일 작성 시 해당 카테고리의 월 폴더(`YYYY-MM`) 최근 파일을 읽고 `### 제목` 목록을 확인한 뒤 겹치는 주제를 피할 것. `generate.sh`는 월 폴더를 가로질러 카테고리별 최신 파일 60개의 제목을 자동 확인하며(`java/jpa/` 같은 비날짜 폴더는 제외), 같은 API·어노테이션을 다른 각도로 다시 다루는 것도 중복으로 본다. 수동 작성 시에도 동일하게 적용.
 
 ## 자동화
 

@@ -1,19 +1,24 @@
 # Daily Tech Digest
 
 백엔드 개발자를 위한 일일 학습 노트.
-매일 08:40에 Claude CLI가 자동으로 Java, Spring Boot, Database, React, Kotlin 관련 지식을 정리하고 GitHub에 푸시합니다.
+매일 08:40에 Claude CLI가 자동으로 Java, Spring Boot, Database, 아키텍처, React, Kotlin 관련 지식을 정리하고 GitHub에 푸시합니다. 13:30에는 아침에 빠진 카테고리만 다시 채웁니다.
+
+어렵거나 지엽적인 주제보다 **실무에서 바로 쓰는 내용**을 쉽게 설명하는 것이 목표입니다. 전문 용어에는 풀이를 붙이고, 짧은 코드 예시를 넣고, 제목은 한 줄로 씁니다.
 
 ## 학습 노트
 
-매일 자동 생성되는 기술 콘텐츠입니다. 파일명은 `YYYY-MM-DD.md` 형식입니다.
+매일 자동 생성되는 기술 콘텐츠입니다. 파일은 `카테고리/YYYY-MM/YYYY-MM-DD.md` 형식으로 월별 폴더에 쌓입니다.
 
 | 카테고리 | 내용 | 항목 수 |
 |----------|------|---------|
-| [**java/**](java/) | 문법, JVM, 멀티스레딩, 스트림, 최신 버전 기능 | 2개/일 |
-| [**springboot/**](springboot/) | DI, AOP, REST API, 시큐리티, 테스트, 성능 최적화 | 2개/일 |
-| [**database/**](database/) | SQL, 인덱스, 트랜잭션, 쿼리 최적화, NoSQL | 2개/일 |
-| [**react/**](react/) | JSX, 컴포넌트, Hooks, 상태관리, Router | 2개/일 |
-| [**kotlin/**](kotlin/) | 기본 문법, null safety, 코루틴, Spring Boot 연동 | 2개/일 |
+| [**java/**](java/) | 컬렉션·Stream·Optional, record·sealed, 예외 처리, 동시성, 자주 하는 실수 | 2개/일 |
+| [**springboot/**](springboot/) | DI, 설정, REST·검증·예외 처리, @Transactional, Security, 테스트 | 2개/일 |
+| [**database/**](database/) | 인덱스 설계, 실행 계획, 트랜잭션·락, JPA N+1, 페이징, 커넥션 풀 | 2개/일 |
+| [**architecture/**](architecture/) | 레이어드·DDD·MSA·가용성·실전 시스템 설계 (10일 단위로 단계 순환) | 1개/일 |
+| [**react/**](react/) | JSX, 컴포넌트, Hooks, 상태관리, Router (입문자 대상) | 2개/일 |
+| [**kotlin/**](kotlin/) | 기본 문법, null safety, 스코프 함수, 코루틴 기초, Java와 비교 (입문자 대상) | 2개/일 |
+
+> 2026-12-01에 기존 노트를 정리했습니다. IT 뉴스 카테고리를 없애고, 어렵거나 반복된 항목을 지워 주제별로 한 번씩만 남겼습니다. 그래서 그 이전 날짜에는 파일이 없는 날이 많습니다.
 
 ## 가이드
 
@@ -47,6 +52,12 @@ bash generate.sh
 # launchd 즉시 실행
 launchctl start com.daekyo.daily-tech-digest
 
+# 특정 날짜 백필 (커밋·푸시 생략)
+DATE=2026-11-29 SKIP_GIT=1 bash generate.sh
+
+# 손상·누락 날짜 확인 (--dry-run 없이 실행하면 재생성 + push)
+bash regenerate-broken.sh --dry-run
+
 # 실행 로그 확인
 cat generate.log
 ```
@@ -55,11 +66,13 @@ cat generate.log
 
 ```
 daily-tech-digest/
-├── java/           # Java 팁 (2개/일)
-│   └── jpa/        # JPA 핵심 개념 가이드 (14개)
-├── springboot/     # Spring Boot 팁 (2개/일)
-├── database/       # Database 팁 (2개/일)
-├── react/          # React 기초 (2개/일)
-├── kotlin/         # Kotlin 기초 (2개/일)
-└── generate.sh     # 학습 노트 자동 생성 스크립트
+├── java/YYYY-MM/          # Java 팁 (2개/일)
+│   └── jpa/               # JPA 핵심 개념 가이드 (14개)
+├── springboot/YYYY-MM/    # Spring Boot 팁 (2개/일)
+├── database/YYYY-MM/      # Database 팁 (2개/일)
+├── architecture/YYYY-MM/  # 아키텍처 (1개/일)
+├── react/YYYY-MM/         # React 기초 (2개/일)
+├── kotlin/YYYY-MM/        # Kotlin 기초 (2개/일)
+├── generate.sh            # 학습 노트 자동 생성 스크립트
+└── regenerate-broken.sh   # 손상·누락 날짜 백필 스크립트
 ```

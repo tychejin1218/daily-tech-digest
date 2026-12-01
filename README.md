@@ -1,7 +1,7 @@
 # Daily Tech Digest
 
 백엔드 개발자를 위한 일일 학습 노트.
-매일 08:40에 Claude CLI가 자동으로 IT 뉴스, Java, Spring Boot, Database, React, Kotlin 관련 지식을 정리하고 GitHub에 푸시합니다.
+매일 08:40에 Claude CLI가 자동으로 Java, Spring Boot, Database, React, Kotlin 관련 지식을 정리하고 GitHub에 푸시합니다.
 
 ## 학습 노트
 
@@ -9,7 +9,6 @@
 
 | 카테고리 | 내용 | 항목 수 |
 |----------|------|---------|
-| [**news/**](news/) | 백엔드, 클라우드, AI 개발 트렌드 뉴스 | 3개/일 |
 | [**java/**](java/) | 문법, JVM, 멀티스레딩, 스트림, 최신 버전 기능 | 2개/일 |
 | [**springboot/**](springboot/) | DI, AOP, REST API, 시큐리티, 테스트, 성능 최적화 | 2개/일 |
 | [**database/**](database/) | SQL, 인덱스, 트랜잭션, 쿼리 최적화, NoSQL | 2개/일 |
@@ -56,7 +55,6 @@ cat generate.log
 
 ```
 daily-tech-digest/
-├── news/           # IT 뉴스 (3개/일)
 ├── java/           # Java 팁 (2개/일)
 │   └── jpa/        # JPA 핵심 개념 가이드 (14개)
 ├── springboot/     # Spring Boot 팁 (2개/일)

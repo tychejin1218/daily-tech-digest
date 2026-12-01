@@ -7,7 +7,7 @@
 set -uo pipefail
 
 BASE_DIR="/Users/daekyo/personal/daily-tech-digest"
-CATS="news java springboot database architecture"
+CATS="java springboot database architecture"
 TODAY=$(date +%Y-%m-%d)
 
 DRY_RUN=0

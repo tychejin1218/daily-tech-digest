@@ -6,7 +6,7 @@
 
 set -uo pipefail
 
-BASE_DIR="/Users/daekyo/personal/daily-tech-digest"
+BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CATS="java springboot database architecture react kotlin"
 CAT_COUNT=$(echo $CATS | wc -w | tr -d ' ')
 TODAY=$(date +%Y-%m-%d)

@@ -31,7 +31,7 @@
 bash generate.sh          # 수동 실행 (생성 → git add . → commit → push 자동 수행)
 DATE=2026-11-29 SKIP_GIT=1 bash generate.sh  # 특정 날짜 백필 (커밋·푸시 생략)
 bash regenerate-broken.sh --dry-run          # 손상·누락 날짜 확인 (실행하면 재생성 + push)
-launchctl start com.daekyo.daily-tech-digest  # launchd 즉시 실행
+launchctl start com.tychejin1218.daily-tech-digest  # launchd 즉시 실행
 cat generate.log          # 실행 로그 확인
 ```
 
@@ -76,6 +76,6 @@ daily-tech-digest/
 
 ## 자동화
 
-- **스케줄**: 매일 08:40 (기본 실행) + 13:30 (catch-up — 08:40에 누락된 카테고리만 채움). launchd: `~/Library/LaunchAgents/com.daekyo.daily-tech-digest.plist`
+- **스케줄**: 매일 08:40 (기본 실행) + 13:30 (catch-up — 08:40에 누락된 카테고리만 채움). launchd: `~/Library/LaunchAgents/com.tychejin1218.daily-tech-digest.plist`
 - **로그**: `generate.log`
 - **generate.sh 동작**: 6개 파일 모두 존재하면 즉시 종료(catch-up guard). 누락분만 생성 → `git add .` → `git commit` → `git push origin main`. 각 카테고리 블록도 `[ ! -s "$DIR/${DATE}.md" ]` 가드로 보호되어 이미 완료된 카테고리는 건너뜀

@@ -50,7 +50,7 @@
 bash generate.sh
 
 # launchd 즉시 실행
-launchctl start com.daekyo.daily-tech-digest
+launchctl start com.tychejin1218.daily-tech-digest
 
 # 특정 날짜 백필 (커밋·푸시 생략)
 DATE=2026-11-29 SKIP_GIT=1 bash generate.sh

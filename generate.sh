@@ -2,7 +2,7 @@
 # DATE/MONTH은 환경변수로 override 가능 (regenerate-broken.sh에서 백필용으로 사용)
 DATE=${DATE:-$(date +%Y-%m-%d)}
 MONTH=${MONTH:-${DATE:0:7}}
-BASE_DIR="/Users/daekyo/personal/daily-tech-digest"
+BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # 월별 폴더 (카테고리/YYYY-MM/)
 JAVA_DIR="$BASE_DIR/java/$MONTH"

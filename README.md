@@ -72,6 +72,9 @@ DATE=2026-11-29 SKIP_GIT=1 bash generate.sh
 # 손상·누락 날짜 확인 (--dry-run 없이 실행하면 재생성 + push)
 bash regenerate-broken.sh --dry-run
 
+# Telegram 알림 내용 미리 보기 (보내지 않음)
+DRY_RUN=1 bash notify-telegram.sh
+
 # 실행 로그 확인
 cat generate.log
 ```

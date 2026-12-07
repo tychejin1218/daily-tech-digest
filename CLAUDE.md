@@ -48,6 +48,7 @@ daily-tech-digest/
 ├── kotlin/YYYY-MM/      # Kotlin 기초 (2개 항목) — 월별 폴더
 ├── app/                 # 복습 웹앱 (index.html + build-data.mjs → items.json. items.json은 자동 생성물이라 직접 수정 금지. 카드 ID가 `카테고리+제목` 해시라서 기존 `### 제목`을 고치면 그 카드의 학습 기록이 끊김)
 ├── generate.sh          # 생성 스크립트
+├── notify-telegram.sh   # 생성 결과(오늘 제목·실패 카테고리)를 Telegram으로 전송
 └── regenerate-broken.sh # 손상 파일·누락 날짜(카테고리 하나만 빠진 날 포함) 백필 스크립트
 ```
 
@@ -79,6 +80,7 @@ daily-tech-digest/
 
 - **스케줄**: 매일 08:40 (기본 실행) + 13:30 (catch-up — 08:40에 누락된 카테고리만 채움). launchd: `~/Library/LaunchAgents/com.tychejin1218.daily-tech-digest.plist`
 - **로그**: `generate.log`
+- **Telegram 알림**: 생성·push가 끝나면 `notify-telegram.sh`가 오늘 제목 목록, 실패한 카테고리, 복습 앱 링크를 보낸다. 봇 토큰과 chat id는 레포에 두지 않고 `~/.claude/channels/telegram/`(Telegram 플러그인 설정)에서 실행 시 읽는다. `TELEGRAM_NOTIFY=0`으로 끄고, `DRY_RUN=1 bash notify-telegram.sh`로 보낼 내용만 미리 본다. 이미 생성이 끝나 건너뛴 실행과 `DATE` 지정·`SKIP_GIT=1` 실행에서는 보내지 않는다
 - **generate.sh 동작**: 6개 파일 모두 존재하면 즉시 종료(catch-up guard). 누락분만 생성 → `node app/build-data.mjs`(복습 앱 데이터 갱신) → `git add .` → `git commit` → `git push origin main`. 각 카테고리 블록도 `[ ! -s "$DIR/${DATE}.md" ]` 가드로 보호되어 이미 완료된 카테고리는 건너뜀
 - **실패 재시도**: Claude 호출이 실패하거나 응답이 검증을 통과하지 못하면 같은 카테고리를 최대 3회 시도(`CLAUDE_TRIES`, 대기 `CLAUDE_RETRY_SLEEP`초). 끝내 실패하면 파일을 만들지 않는다
 - **자동 백필**: 실행할 때마다 지난 3일(`BACKFILL_DAYS`, 0이면 끔) 중 빠진 카테고리가 있는 날을 먼저 채운 뒤 오늘분을 생성하고 한 번에 커밋한다. Mac이 꺼져 있던 주말이 다음 실행 때 메워진다. `DATE`를 직접 지정한 실행에서는 돌지 않고, `BACKFILL_FROM`(기본 2026-12-01) 이전 날짜는 건드리지 않는다. 3일보다 오래된 구멍은 `regenerate-broken.sh`로 채운다

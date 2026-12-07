@@ -365,3 +365,10 @@ if [ "${SKIP_GIT:-0}" != "1" ]; then
 else
   echo "[$DATE] SKIP_GIT=1 — 커밋/푸시 스킵"
 fi
+
+# Telegram 알림: 오늘 제목 목록과 실패한 카테고리를 보낸다 (백필 실행·SKIP_GIT 실행에서는 보내지 않음)
+if [ "$DATE_OVERRIDDEN" = "0" ] && [ "${SKIP_GIT:-0}" != "1" ]; then
+  NOTE=""
+  [ "$BACKFILLED" = "1" ] && NOTE="↺ 지난 며칠의 누락분도 함께 채웠어요."
+  bash "$BASE_DIR/notify-telegram.sh" "$DATE" "$NOTE"
+fi

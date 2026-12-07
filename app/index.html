@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tech Digest 복습</title>
+<!-- 라이브러리는 비동기로 받는다. 못 받아도 앱은 내장 간이 렌더러로 동작한다. -->
+<script async src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js" onload="window.onLibReady && window.onLibReady()"></script>
+<script async src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js" onload="window.onLibReady && window.onLibReady()"></script>
+<link rel="stylesheet" id="hl-light" media="(prefers-color-scheme: light)" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github.min.css">
+<link rel="stylesheet" id="hl-dark" media="(prefers-color-scheme: dark)" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+  /* 방향: 책상 위 암기 카드. 삼색 볼펜(검정·파랑·빨강)과 형광펜, 카테고리별 견출지.
+     다크 모드는 녹색기 없는 짙은 남회색. */
+  :root {
+    --desk: #e9edf0; --card: #ffffff; --ink: #1b2230; --muted: #5d6878; --line: #d5dbe1;
+    --blue: #2346c8; --red: #d23b2e; --hl: #ffe84d; --code: #f3f5f7;
+    --fill: #1b2230; --fill-text: #ffffff;
+    --sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  }
+  /* data-theme은 applyTheme()이 설정값(시스템/밝게/어둡게)에 따라 붙인다. */
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --desk: #15181d; --card: #1e2229; --ink: #e8eaee; --muted: #9aa3b0; --line: #343a45;
+    --blue: #9dbbff; --red: #ff9282; --hl: rgba(242, 217, 92, .32); --code: #171a20;
+    --fill: #e8eaee; --fill-text: #15181d;
+  }
+  /* 견출지 색 (카테고리) */
+  .c-java { --tab: #ffa26b; } .c-jpa { --tab: #f7c6d9; } .c-springboot { --tab: #8fd694; }
+  .c-database { --tab: #8ec5f5; } .c-architecture { --tab: #d9c3a0; } .c-react { --tab: #7fdde0; }
+  .c-kotlin { --tab: #c4a8f0; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--desk); color: var(--ink); font: 16px/1.75 var(--sans); -webkit-font-smoothing: antialiased; }
+  button, input { font-family: inherit; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  header { position: sticky; top: 0; z-index: 5; background: var(--desk); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 712px; margin: 0 auto; display: flex; align-items: baseline; gap: 12px; padding: 14px 20px 4px; }
+  .brand { font-weight: 700; font-size: 17px; letter-spacing: -.01em; margin-right: auto; }
+  .streak { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  nav { max-width: 712px; margin: 0 auto; display: flex; gap: 22px; padding: 0 20px; }
+  nav button { border: 0; background: none; color: var(--muted); padding: 8px 1px 9px; font-size: 15px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  nav button.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
+  main { max-width: 712px; margin: 0 auto; padding: 20px 20px 130px; }
+
+  /* 카드 */
+  .card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 24px 26px 28px; }
+  .study { margin-top: 38px; }
+  /* 뒤에 남은 카드가 있으면 카드 더미처럼 보인다 */
+  .study.stack { box-shadow: 4px 4px 0 -1px var(--card), 4px 4px 0 0 var(--line), 8px 8px 0 -1px var(--card), 8px 8px 0 0 var(--line); }
+  .tab { position: absolute; left: 16px; top: 0; transform: translateY(-100%); background: var(--tab); color: #1b2230;
+    font-size: 12.5px; font-weight: 600; line-height: 1.5; padding: 4px 12px 2px; border-radius: 5px 5px 0 0; }
+  .tab.inline { position: static; transform: none; display: inline-block; border-radius: 4px; padding: 2px 9px; margin-right: 8px; }
+  .cardmeta { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+  .cardmeta .isnew { color: var(--blue); font-weight: 600; }
+  .cardmeta .src { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+  .cardmeta .src:hover { color: var(--blue); text-decoration-color: currentColor; }
+  h2.title { margin: 0; font-size: 26px; line-height: 1.38; font-weight: 700; letter-spacing: -.015em; word-break: keep-all; }
+  .hint { color: var(--muted); font-size: 15px; margin: 22px 0 0; }
+
+  .content { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 20px; overflow-wrap: anywhere; line-height: 1.8; }
+  .content.reveal { animation: open .22s ease-out; }
+  @keyframes open { from { opacity: 0; transform: translateY(-5px); } }
+  .content p { margin: 0 0 14px; }
+  .content h2, .content h3, .content h4 { font-size: 17px; font-weight: 600; margin: 28px 0 8px; letter-spacing: -.01em; }
+  .content ul, .content ol { padding-left: 22px; margin: 0 0 14px; }
+  .content code { font-family: var(--mono); font-size: .88em; }
+  .content :not(pre) > code { background: var(--code); border: 1px solid var(--line); padding: 0 4px; border-radius: 4px; }
+  .content pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 14px; overflow-x: auto; font-size: 13.5px; line-height: 1.6; margin: 0 0 14px; }
+  .content pre code.hljs { background: transparent; padding: 0; }
+  .content table { border-collapse: collapse; font-size: 14px; display: block; overflow-x: auto; margin: 0 0 14px; }
+  .content th, .content td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; }
+  .content blockquote { margin: 0 0 14px; padding: 2px 14px; border-left: 3px solid var(--line); color: var(--muted); }
+  .content hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
+  /* 핵심 한 줄: 형광펜으로 그은 문장 */
+  .content .tip { margin: 22px 0 0; font-weight: 500; line-height: 1.95; }
+  .tip > span { background: linear-gradient(var(--hl), var(--hl)) no-repeat 0 88% / 100% 58%; -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0 3px; margin: 0 -3px; }
+  .tip code { background: none !important; border: 0 !important; padding: 0 !important; }
+  .content.reveal .tip > span { animation: mark .65s .28s cubic-bezier(.3, .7, .2, 1) both; }
+  @keyframes mark { from { background-size: 0 58%; } }
+
+  /* 하단 버튼 */
+  .actions { position: fixed; left: 0; right: 0; bottom: 0; background: var(--desk); border-top: 1px solid var(--line); padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); }
+  .actions .row { max-width: 672px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .actions .row.one { grid-template-columns: 1fr; }
+  .btn { position: relative; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 9px 6px 8px; font-size: 16px; font-weight: 600; line-height: 1.4; cursor: pointer; text-align: center; }
+  .btn small { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .btn.fill { background: var(--fill); border-color: var(--fill); color: var(--fill-text); }
+  .btn.fill small { color: inherit; opacity: .68; }
+  .btn.again { color: var(--red); } .btn.easy { color: var(--blue); }
+  .row.one .btn { padding: 14px; }
+  .btn:active { transform: translateY(1px); }
+  .k { position: absolute; top: 5px; right: 8px; font: 11px/1 var(--mono); color: var(--muted); }
+  .btn.fill .k { color: inherit; opacity: .55; }
+  .row.one .k { top: 50%; transform: translateY(-50%); right: 14px; }
+  @media (hover: none) { .k { display: none; } }  /* 터치 기기에서는 단축키 안내를 숨긴다 */
+
+  .counts { display: flex; gap: 16px; font-size: 13px; color: var(--muted); margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+  .progress { height: 2px; background: var(--line); overflow: hidden; }
+  .progress > div { height: 100%; background: var(--ink); transition: width .25s; }
+
+  /* 완료 화면: 참 잘했어요 도장 */
+  .done { text-align: center; padding: 44px 24px 40px; }
+  .done h2 { margin: 0 0 6px; font-size: 22px; letter-spacing: -.01em; }
+  .done p { margin: 0; word-break: keep-all; }
+  .done .more { display: flex; flex-direction: column; gap: 10px; align-items: center; margin-top: 22px; }
+  .stamp { width: 132px; height: 132px; margin: 0 auto 26px; border: 3px solid var(--red); border-radius: 50%; outline: 1.5px solid var(--red); outline-offset: -9px;
+    display: grid; place-content: center; color: var(--red); font-weight: 700; font-size: 20px; line-height: 1.22; letter-spacing: -.02em;
+    transform: rotate(-9deg); animation: stamp .34s cubic-bezier(.2, 1.5, .4, 1) both; }
+  .stamp small { display: block; font-size: 11.5px; font-weight: 500; margin-top: 5px; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+  @keyframes stamp { from { opacity: 0; transform: rotate(-9deg) scale(1.55); } }
+
+  /* 진도 */
+  .lede { font-size: 20px; line-height: 1.65; font-weight: 400; margin: 8px 0 30px; letter-spacing: -.01em; word-break: keep-all; }
+  .lede b { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .section { margin: 30px 0 10px; font-weight: 600; font-size: 15px; }
+  .heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); gap: 3px; overflow-x: auto; padding-bottom: 4px; }
+  .heat div { width: 12px; height: 12px; border-radius: 2px; background: var(--line); }
+  .heat .h1 { background: color-mix(in srgb, var(--blue) 30%, var(--card)); }
+  .heat .h2 { background: color-mix(in srgb, var(--blue) 55%, var(--card)); }
+  .heat .h3 { background: color-mix(in srgb, var(--blue) 78%, var(--card)); }
+  .heat .h4 { background: var(--blue); }
+  .catrow { display: grid; grid-template-columns: 112px 1fr 64px; gap: 12px; align-items: center; font-size: 14px; padding: 7px 0; }
+  .catname::before, .legend i { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: -1px; }
+  .catname::before { background: var(--tab); }
+  .track { height: 8px; background: var(--line); border-radius: 2px; overflow: hidden; display: flex; }
+  .track .m, .legend .m { background: var(--blue); }
+  .track .l, .legend .l { background: color-mix(in srgb, var(--blue) 42%, var(--card)); }
+  .track .r, .legend .r { background: var(--muted); }
+  .legend { font-size: 12.5px; color: var(--muted); display: flex; gap: 16px; margin-top: 12px; flex-wrap: wrap; }
+  .num { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* 둘러보기 */
+  .search { width: 100%; padding: 11px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 16px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 14px; }
+  .chip { border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 5px; padding: 3px 10px; font-size: 13.5px; cursor: pointer; }
+  .chip.on { background: var(--fill); border-color: var(--fill); color: var(--fill-text); }
+  .list { border-top: 1px solid var(--line); }
+  .item { display: block; width: 100%; text-align: left; font-size: 16px; color: inherit; background: none; border: 0; border-bottom: 1px solid var(--line); border-left: 4px solid var(--tab); padding: 12px 10px 12px 14px; cursor: pointer; }
+  .item:hover { background: var(--card); }
+  .item span { display: block; }
+  .item .rowmeta { display: flex; gap: 10px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .item .rowmeta .st { color: var(--blue); margin-left: auto; }
+  .item .t { font-weight: 600; line-height: 1.5; margin: 1px 0; word-break: keep-all; }
+  .item .s { font-size: 13.5px; line-height: 1.5; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .modal { position: fixed; inset: 0; background: rgba(10, 16, 14, .5); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+  .modal .card { width: 100%; max-width: 712px; max-height: 90vh; overflow-y: auto; border-radius: 10px 10px 0 0; animation: open .2s ease-out; }
+  .modal .cardmeta { justify-content: flex-start; align-items: center; padding-right: 40px; flex-wrap: wrap; }
+  @media (min-width: 700px) { .modal { align-items: center; } .modal .card { border-radius: 6px; } }
+  .close { position: absolute; top: 12px; right: 14px; width: 36px; height: 36px; border: 0; background: transparent; font-size: 24px; line-height: 1; color: var(--muted); cursor: pointer; }
+
+  .settings label, .settings .rowlike { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+  .settings input[type=number] { width: 72px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 16px; }
+  .settings .btn { padding: 7px 14px; font-size: 14.5px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .linkbtn { border: 0; background: none; color: var(--blue); font-size: 15px; font-weight: 500; cursor: pointer; padding: 2px 0; border-bottom: 1px solid currentColor; }
+
+  @media (max-width: 480px) {
+    main { padding: 16px 16px 130px; } .bar, nav { padding-left: 16px; padding-right: 16px; }
+    .card { padding: 20px 20px 24px; } h2.title { font-size: 23px; } .lede { font-size: 18px; }
+    .actions { padding-left: 16px; padding-right: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar"><span class="brand">Tech Digest 복습</span><span class="streak" id="streak"></span></div>
+  <nav>
+    <button data-view="today" class="on">오늘</button>
+    <button data-view="browse">둘러보기</button>
+    <button data-view="stats">진도</button>
+    <button data-view="settings">설정</button>
+  </nav>
+</header>
+<main id="main"><p class="muted">불러오는 중…</p></main>
+<div class="actions" id="actions" hidden></div>
+
+<script>
+// ───────────────── 데이터·상태 ─────────────────
+const CAT = {
+  java: 'Java', jpa: 'JPA', springboot: 'Spring Boot', database: 'Database',
+  architecture: 'Architecture', react: 'React', kotlin: 'Kotlin',
+};
+// 아키텍처 글은 길어서(수천 자) 카드 복습에는 기본으로 넣지 않고, 둘러보기에서 읽고 '읽음' 표시를 한다.
+const READ_ONLY_DEFAULT = ['architecture'];
+const STORE_KEY = 'tdd-study-v1';
+const DAY = 86400000;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const PAGE = 100;
+
+let ITEMS = [];
+let BY_ID = {};
+let state = load();
+let session = null; // { date, queue: [id], done, total, revealed, again:Set, backlog, freshLeft }
+let view = 'today';
+let browse = { q: '', cat: 'all', status: 'all', limit: PAGE };
+let closeModal = null;
+
+function defaults() {
+  return {
+    cards: {}, read: {}, log: {}, newLog: {}, revLog: {}, extraNew: {}, extraRev: {},
+    settings: { theme: 'system', newPerDay: 10, maxReviews: 50, cats: Object.keys(CAT).filter((k) => !READ_ONLY_DEFAULT.includes(k)) },
+  };
+}
+// 저장된 값·가져온 파일을 믿지 않고 형식을 맞춘다. 형식이 틀린 항목은 버린다.
+function normalize(s) {
+  const d = defaults();
+  const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+  const int = (v, min, max, def) => (Number.isFinite(+v) ? Math.min(max, Math.max(min, Math.round(+v))) : def);
+  const counts = (x) => Object.fromEntries(Object.entries(obj(x)).filter(([k, v]) => DATE_RE.test(k) && Number.isFinite(v)));
+  s = obj(s);
+  const cards = {};
+  for (const [id, c] of Object.entries(obj(s.cards))) {
+    if (!c || !Number.isFinite(c.interval) || !Number.isFinite(c.ease) || !DATE_RE.test(c.due)) continue;
+    cards[id] = {
+      interval: Math.max(1, Math.round(c.interval)), ease: Math.max(1.3, c.ease),
+      reps: int(c.reps, 0, 1e6, 0), lapses: int(c.lapses, 0, 1e6, 0),
+      due: c.due, last: DATE_RE.test(c.last) ? c.last : c.due,
+    };
+  }
+  const st = obj(s.settings);
+  return {
+    cards,
+    read: Object.fromEntries(Object.entries(obj(s.read)).filter(([, v]) => DATE_RE.test(v))),
+    log: counts(s.log), newLog: counts(s.newLog), revLog: counts(s.revLog),
+    extraNew: counts(s.extraNew), extraRev: counts(s.extraRev),
+    settings: {
+      theme: ['system', 'light', 'dark'].includes(st.theme) ? st.theme : 'system',
+      newPerDay: int(st.newPerDay, 0, 100, d.settings.newPerDay),
+      maxReviews: int(st.maxReviews, 0, 500, d.settings.maxReviews),
+      cats: Array.isArray(st.cats) ? st.cats.filter((k) => CAT[k]) : d.settings.cats,
+    },
+  };
+}
+function load() {
+  try { return normalize(JSON.parse(localStorage.getItem(STORE_KEY))); } catch { return defaults(); }
+}
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+// 화면 테마: 'system'이면 기기 설정을 따르고, 'light'/'dark'면 고정한다.
+const darkMq = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const t = state.settings.theme;
+  const dark = t === 'dark' || (t === 'system' && darkMq.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.getElementById('hl-light').media = dark ? 'not all' : 'all';
+  document.getElementById('hl-dark').media = dark ? 'all' : 'not all';
+}
+darkMq.addEventListener('change', () => applyTheme());
+applyTheme();
+
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => ymd(new Date());
+const addDays = (s, n) => ymd(new Date(new Date(s + 'T00:00:00').getTime() + n * DAY));
+const bump = (map, key, n = 1) => { map[key] = (map[key] || 0) + n; };
+
+// ───────────────── 간격 반복 (Anki식 SM-2) ─────────────────
+// 1=다시 2=어려움 3=보통 4=쉬움. 반환: { interval(일), ease, reps, lapses }
+function schedule(c, grade) {
+  c = c ? { ...c } : { interval: 0, ease: 2.5, reps: 0, lapses: 0 };
+  if (grade === 1) {
+    c.lapses++; c.reps = 0; c.ease = Math.max(1.3, c.ease - 0.2); c.interval = 1;
+  } else if (grade === 2) {
+    c.interval = c.reps === 0 ? 1 : Math.max(c.interval + 1, Math.round(c.interval * 1.2));
+    c.ease = Math.max(1.3, c.ease - 0.15); c.reps++;
+  } else if (grade === 3) {
+    c.interval = c.reps === 0 ? 2 : Math.max(c.reps === 1 ? 5 : 0, Math.round(c.interval * c.ease));
+    c.reps++;
+  } else {
+    c.interval = c.reps === 0 ? 4 : Math.round(Math.max(c.interval, 1) * c.ease * 1.3);
+    c.ease += 0.15; c.reps++;
+  }
+  return c;
+}
+const fmtInterval = (d) => d < 30 ? `${d}일` : d < 365 ? `${Math.round(d / 30)}개월` : `${(d / 365).toFixed(1)}년`;
+
+function statusOf(id) {
+  const c = state.cards[id];
+  if (!c) return state.read[id] ? 'read' : 'new';
+  if (c.due <= today()) return 'due';
+  return c.interval >= 21 ? 'mature' : 'learning';
+}
+
+// ───────────────── 오늘의 세션 ─────────────────
+function buildSession() {
+  const t = today();
+  const s = state.settings;
+  const cats = new Set(s.cats);
+  const pool = ITEMS.filter((i) => cats.has(i.category));
+  // 복습: 오래 밀린 것부터, 하루 상한까지만
+  const dueAll = pool.filter((i) => state.cards[i.id] && state.cards[i.id].due <= t)
+    .sort((a, b) => state.cards[a.id].due.localeCompare(state.cards[b.id].due));
+  const revLeft = Math.max(0, s.maxReviews + (state.extraRev[t] || 0) - (state.revLog[t] || 0));
+  const due = dueAll.slice(0, revLeft);
+  // 새 카드: 카테고리를 번갈아 가며, 카테고리 안에서는 오래된 것부터 (items.json 순서 유지)
+  const newLeft = Math.max(0, s.newPerDay + (state.extraNew[t] || 0) - (state.newLog[t] || 0));
+  const byCat = {};
+  let freshTotal = 0;
+  for (const i of pool) if (!state.cards[i.id]) { (byCat[i.category] ||= []).push(i); freshTotal++; }
+  Object.values(byCat).forEach((arr) => arr.sort((a, b) => (a.date || '').localeCompare(b.date || '')));
+  const fresh = [];
+  const lists = Object.values(byCat);
+  for (let k = 0; fresh.length < newLeft && lists.some((l) => l.length); k++) {
+    const l = lists[k % lists.length];
+    if (l.length) fresh.push(l.shift());
+  }
+  // 복습 카드 사이사이에 새 카드를 섞는다
+  const queue = [];
+  const step = fresh.length ? Math.max(1, Math.floor(due.length / fresh.length)) : 0;
+  let f = 0;
+  due.forEach((d, idx) => { queue.push(d.id); if (step && (idx + 1) % step === 0 && f < fresh.length) queue.push(fresh[f++].id); });
+  while (f < fresh.length) queue.push(fresh[f++].id);
+  return {
+    date: t, queue, done: 0, total: queue.length, revealed: false, again: new Set(),
+    backlog: dueAll.length - due.length, freshLeft: freshTotal - fresh.length,
+  };
+}
+
+function answer(grade) {
+  const id = session.queue[0];
+  const t = today();
+  const prev = state.cards[id];
+  // 같은 세션에서 '다시'로 되돌아온 카드는 새 카드·복습 횟수에 다시 세지 않는다
+  if (!session.again.has(id)) bump(prev ? state.revLog : state.newLog, t);
+  const next = schedule(prev, grade);
+  next.due = addDays(t, next.interval);
+  next.last = t;
+  state.cards[id] = next;
+  bump(state.log, t);
+  save();
+  session.queue.shift();
+  if (grade === 1 && !session.again.has(id)) {
+    // '다시'를 누른 카드는 세션 안에서 한 번 더 보여 준다
+    session.again.add(id);
+    session.queue.splice(Math.min(3, session.queue.length), 0, id);
+    session.total++;
+  }
+  session.done++;
+  session.revealed = false;
+  render();
+  window.scrollTo(0, 0);
+}
+
+// 날짜가 바뀌면(탭·홈 화면 앱을 며칠 열어 둔 경우) 오늘의 세션을 새로 만든다
+function checkDay() {
+  if (!session || session.date === today()) return;
+  session = null;
+  if (view === 'today' || view === 'stats') render(); else renderStreak();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDay(); });
+window.addEventListener('focus', checkDay);
+setInterval(checkDay, 60000);
+
+// ───────────────── 마크다운 ─────────────────
+const $main = document.getElementById('main');
+const $actions = document.getElementById('actions');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// marked를 못 받았을 때 쓰는 간이 렌더러: 코드 블록, 인라인 코드, 굵은 글씨, 문단만 처리한다
+const inlineLite = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+function mdLite(s) {
+  return s.split('```').map((part, i) => i % 2
+    ? `<pre><code>${esc(part.replace(/^[^\n]*\n/, ''))}</code></pre>`
+    : part.trim().split(/\n{2,}/).filter(Boolean).map((p) => `<p>${inlineLite(p).replace(/\n/g, '<br>')}</p>`).join('')
+  ).join('');
+}
+const md = (s) => (window.marked ? marked.parse(s) : mdLite(s));
+const inlineMd = (s) => (window.marked ? marked.parseInline(s) : inlineLite(s));
+function highlight(root) { if (window.hljs) root.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el)); }
+// 라이브러리가 늦게 도착하면, 펼쳐 둔 카드를 제대로 된 렌더링으로 다시 그린다
+window.onLibReady = () => { if (ITEMS.length && view === 'today' && session && session.revealed) render(); };
+
+// ───────────────── 렌더링 ─────────────────
+const catClass = (item) => `c-${item.category}`;
+const tabHtml = (item, inline = false) => `<span class="tab${inline ? ' inline' : ''} ${catClass(item)}">${CAT[item.category]}</span>`;
+const dateText = (item) => item.date || 'JPA 가이드';
+// 날짜를 누르면 GitHub의 원문 md 파일이 새 탭으로 열린다.
+const REPO_URL = 'https://github.com/tychejin1218/daily-tech-digest/blob/main/';
+const sourceLink = (item) => `<a class="src" href="${REPO_URL}${item.file.split('/').map(encodeURIComponent).join('/')}" target="_blank" rel="noopener" title="GitHub에서 원문 보기">${dateText(item)}</a>`;
+function contentHtml(item, animate = false) {
+  return `<div class="content${animate ? ' reveal' : ''}">${md(item.body)}${item.summary ? `<p class="tip"><span>${inlineMd(item.summary)}</span></p>` : ''}</div>`;
+}
+
+function renderStreak() {
+  let n = 0; let d = today();
+  if (!state.log[d]) d = addDays(d, -1);
+  while (state.log[d]) { n++; d = addDays(d, -1); }
+  document.getElementById('streak').textContent = n ? `연속 ${n}일` : '';
+  return n;
+}
+
+function renderToday() {
+  if (!session) session = buildSession();
+  const id = session.queue[0];
+  if (!id) {
+    const t = today();
+    const n = state.log[t] || 0;
+    const tomorrow = ITEMS.filter((i) => state.cards[i.id] && state.cards[i.id].due === addDays(t, 1)).length;
+    $main.innerHTML = `<div class="card done">
+      ${n ? `<div class="stamp">참<br>잘했어요<small>${t.slice(5).replace('-', '.')}</small></div>` : ''}
+      <h2>${n ? '오늘 치를 다 봤어요' : '오늘 볼 카드가 없어요'}</h2>
+      <p class="muted">${n ? `오늘 ${n}장을 학습했어요. ` : ''}내일 복습할 카드는 ${tomorrow}장이에요.</p>
+      <div class="more">
+        ${session.backlog ? `<button class="linkbtn" id="moreRev">밀린 복습 ${session.backlog}장 중 ${Math.min(20, session.backlog)}장 더 보기</button>` : ''}
+        ${session.freshLeft ? '<button class="linkbtn" id="moreNew">새 카드 5장 더 보기</button>' : ''}
+      </div>
+    </div>`;
+    const more = (elId, map, n2) => {
+      const el = document.getElementById(elId);
+      if (el) el.onclick = () => { bump(map, t, n2); save(); session = null; render(); };
+    };
+    more('moreRev', state.extraRev, 20);
+    more('moreNew', state.extraNew, 5);
+    $actions.hidden = true;
+    return;
+  }
+  const item = BY_ID[id];
+  const isNew = !state.cards[id];
+  const anim = session.anim; session.anim = false; // 펼친 직후 한 번만 애니메이션
+  const dueCount = session.queue.filter((x) => state.cards[x]).length;
+  const newCount = session.queue.length - dueCount;
+  $main.innerHTML = `
+    <div class="counts"><span>새 카드 ${newCount}</span><span>복습 ${dueCount}</span><span style="margin-left:auto">${session.done} / ${session.total}</span></div>
+    <div class="progress"><div style="width:${session.total ? (session.done / session.total) * 100 : 0}%"></div></div>
+    <div class="card study${session.queue.length > 1 ? ' stack' : ''}">
+      ${tabHtml(item)}
+      <div class="cardmeta">${sourceLink(item)}<span class="${isNew ? 'isnew' : ''}">${isNew ? '새 카드' : '복습'}</span></div>
+      <h2 class="title">${esc(item.title)}</h2>
+      ${session.revealed ? contentHtml(item, anim) : '<p class="hint">아는 내용을 먼저 떠올려 본 뒤 펼쳐 보세요.</p>'}
+    </div>`;
+  if (session.revealed) {
+    highlight($main);
+    const c = state.cards[id];
+    const lab = [1, 2, 3, 4].map((g) => fmtInterval(schedule(c, g).interval));
+    // '다시'는 이번 세션 안에서 한 번 더 나오므로 간격 대신 그 사실을 적는다
+    if (!session.again.has(id)) lab[0] = '곧 다시';
+    const btn = (g, cls, name) => `<button class="btn ${cls}" data-g="${g}">${name}<small>${lab[g - 1]}</small><span class="k">${g}</span></button>`;
+    $actions.innerHTML = `<div class="row">${btn(1, 'again', '다시')}${btn(2, 'hard', '어려움')}${btn(3, 'good', '보통')}${btn(4, 'easy', '쉬움')}</div>`;
+    $actions.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => answer(+b.dataset.g)));
+  } else {
+    $actions.innerHTML = `<div class="row one"><button class="btn fill" id="reveal">펼쳐 보기<span class="k">Space</span></button></div>`;
+    document.getElementById('reveal').onclick = () => { session.revealed = true; session.anim = true; render(); };
+  }
+  $actions.hidden = false;
+}
+
+const ST = { all: '전체', new: '안 본 카드', due: '복습 대기', learning: '학습 중', mature: '익힘', read: '읽음' };
+
+// 둘러보기: 검색창은 한 번만 그리고, 입력할 때는 목록만 다시 그린다 (한글 조합이 끊기지 않게)
+function renderBrowse() {
+  $actions.hidden = true;
+  const chip = (key, val, label) => `<button class="chip ${browse[key] === val ? 'on' : ''}" data-k="${key}" data-v="${val}">${label}</button>`;
+  $main.innerHTML = `
+    <input class="search" id="q" type="search" placeholder="제목·본문 검색 (예: 트랜잭션, N+1)" value="${esc(browse.q)}">
+    <div class="chips">${chip('cat', 'all', '전체')}${Object.entries(CAT).map(([k, v]) => chip('cat', k, v)).join('')}</div>
+    <div class="chips" style="margin-top:-6px">${Object.entries(ST).map(([k, v]) => chip('status', k, v)).join('')}</div>
+    <p class="muted" id="count"></p>
+    <div class="list" id="list"></div>
+    <p style="text-align:center"><button class="linkbtn" id="moreList" hidden></button></p>`;
+  document.getElementById('q').oninput = (e) => { browse.q = e.target.value; browse.limit = PAGE; renderBrowseList(); };
+  $main.querySelectorAll('.chip').forEach((b) => (b.onclick = () => {
+    browse[b.dataset.k] = b.dataset.v; browse.limit = PAGE;
+    $main.querySelectorAll(`.chip[data-k="${b.dataset.k}"]`).forEach((c) => c.classList.toggle('on', c === b));
+    renderBrowseList();
+  }));
+  document.getElementById('moreList').onclick = () => { browse.limit += PAGE; renderBrowseList(); };
+  document.getElementById('list').onclick = (e) => { const el = e.target.closest('.item'); if (el) openModal(el.dataset.id); };
+  renderBrowseList();
+}
+function renderBrowseList() {
+  const q = browse.q.trim().toLowerCase();
+  const list = ITEMS.filter((i) =>
+    (browse.cat === 'all' || i.category === browse.cat) &&
+    (browse.status === 'all' || statusOf(i.id) === browse.status) &&
+    (!q || i.title.toLowerCase().includes(q) || i.body.toLowerCase().includes(q) || i.summary.toLowerCase().includes(q))
+  );
+  // 날짜가 있는 카드는 최신순, JPA 가이드(날짜 없음)는 장 순서대로 뒤에
+  list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  document.getElementById('count').textContent = `${list.length}개`;
+  document.getElementById('list').innerHTML = list.slice(0, browse.limit).map((i) => {
+    const st = statusOf(i.id);
+    return `<button class="item ${catClass(i)}" data-id="${i.id}">
+      <span class="rowmeta"><span>${CAT[i.category]}</span><span>${dateText(i)}</span>${st === 'new' ? '' : `<span class="st">${ST[st]}</span>`}</span>
+      <span class="t">${esc(i.title)}</span>
+      <span class="s">${esc(i.summary)}</span>
+    </button>`;
+  }).join('');
+  const more = document.getElementById('moreList');
+  more.hidden = list.length <= browse.limit;
+  more.textContent = `${Math.min(PAGE, list.length - browse.limit)}개 더 보기`;
+}
+
+function openModal(id) {
+  if (closeModal) closeModal();
+  const item = BY_ID[id];
+  const c = state.cards[id];
+  const wrap = document.createElement('div');
+  wrap.className = 'modal';
+  wrap.innerHTML = `<div class="card" role="dialog" aria-modal="true">
+    <button class="close" aria-label="닫기">×</button>
+    <div class="cardmeta">${tabHtml(item, true)}${sourceLink(item)}${c ? `<span>다음 복습 ${esc(c.due)}</span>` : ''}</div>
+    <h2 class="title">${esc(item.title)}</h2>
+    ${contentHtml(item)}
+    ${c ? '' : '<p style="margin:18px 0 0"><button class="btn" id="readBtn" style="padding:9px 16px;font-size:15px"></button></p>'}
+  </div>`;
+  highlight(wrap);
+  const readBtn = wrap.querySelector('#readBtn');
+  if (readBtn) {
+    const paint = () => { readBtn.textContent = state.read[id] ? `읽음 표시 취소 (${state.read[id]}에 읽음)` : '읽음으로 표시'; };
+    paint();
+    readBtn.onclick = () => {
+      if (state.read[id]) delete state.read[id]; else state.read[id] = today();
+      save(); paint();
+      if (view === 'browse') renderBrowseList();
+    };
+  }
+  const onKey = (e) => { if (e.key === 'Escape') closeModal(); };
+  closeModal = () => {
+    wrap.remove(); document.removeEventListener('keydown', onKey);
+    document.body.style.overflow = ''; closeModal = null;
+  };
+  wrap.onclick = (e) => { if (e.target === wrap) closeModal(); };
+  wrap.querySelector('.close').onclick = () => closeModal();
+  document.addEventListener('keydown', onKey);
+  document.body.style.overflow = 'hidden';
+  document.body.appendChild(wrap);
+}
+
+function renderStats() {
+  $actions.hidden = true;
+  const streak = renderStreak();
+  const seen = ITEMS.filter((i) => statusOf(i.id) !== 'new').length;
+  const total = Object.values(state.log).reduce((a, b) => a + b, 0);
+  // 최근 20주 학습 기록 (일요일 시작)
+  const first = addDays(today(), -139);
+  const start = addDays(first, -new Date(first + 'T00:00:00').getDay());
+  const cells = [];
+  for (let d = start; d <= today(); d = addDays(d, 1)) {
+    const n = state.log[d] || 0;
+    const lv = n === 0 ? 0 : n < 5 ? 1 : n < 10 ? 2 : n < 20 ? 3 : 4;
+    cells.push(`<div class="h${lv}" title="${d}: ${n}장"></div>`);
+  }
+  const rows = Object.entries(CAT).map(([k, v]) => {
+    const all = ITEMS.filter((i) => i.category === k);
+    const cnt = (...sts) => all.filter((i) => sts.includes(statusOf(i.id))).length;
+    const m = cnt('mature'), l = cnt('learning', 'due'), r = cnt('read');
+    const pct = (x) => (all.length ? (x / all.length) * 100 : 0);
+    return `<div class="catrow"><span class="catname c-${k}">${v}</span>
+      <div class="track"><div class="m" style="width:${pct(m)}%"></div><div class="l" style="width:${pct(l)}%"></div><div class="r" style="width:${pct(r)}%"></div></div>
+      <span class="num">${m + l + r} / ${all.length}</span></div>`;
+  }).join('');
+  $main.innerHTML = `
+    <p class="lede">${streak ? `<b>${streak}일째</b> 이어서 공부하고 있어요. ` : ''}카드 <b>${ITEMS.length}장</b> 가운데 <b>${seen}장</b>을 봤고, 지금까지 <b>${total}번</b> 복습했어요.</p>
+    <div class="section">학습 기록</div>
+    <div class="card" style="padding:16px"><div class="heat">${cells.join('')}</div></div>
+    <div class="section">카테고리별 진도</div>
+    <div class="card" style="padding:14px 18px">${rows}
+      <div class="legend"><span><i class="m"></i>익힘 (간격 21일 이상)</span><span><i class="l"></i>학습 중</span><span><i class="r"></i>읽음</span></div>
+    </div>`;
+  // 좁은 화면에서는 최근 기록(오른쪽 끝)이 먼저 보이게 한다
+  const heat = $main.querySelector('.heat'); heat.scrollLeft = heat.scrollWidth;
+}
+
+function renderSettings() {
+  $actions.hidden = true;
+  const s = state.settings;
+  const THEMES = { system: '기기 설정 따름', light: '밝게', dark: '어둡게' };
+  $main.innerHTML = `<div class="card settings">
+    <div style="padding:12px 0;border-bottom:1px solid var(--line)">
+      <div>화면 테마</div>
+      <div class="chips" style="margin-bottom:0">${Object.entries(THEMES).map(([k, v]) => `<button class="chip ${s.theme === k ? 'on' : ''}" data-th="${k}">${v}</button>`).join('')}</div>
+    </div>
+    <label>하루 새 카드 수 <input type="number" id="npd" min="0" max="100" value="${s.newPerDay}"></label>
+    <label>하루 복습 상한 <input type="number" id="mrv" min="0" max="500" value="${s.maxReviews}"></label>
+    <div style="padding:12px 0;border-bottom:1px solid var(--line)">
+      <div>카드 복습에 포함할 카테고리</div>
+      <div class="chips">${Object.entries(CAT).map(([k, v]) => `<button class="chip ${s.cats.includes(k) ? 'on' : ''}" data-cat="${k}">${v}</button>`).join('')}</div>
+      <div class="muted">Architecture는 글이 길어서 기본으로 빠져 있어요. 둘러보기에서 읽고 '읽음으로 표시'를 누르면 진도에 반영돼요.</div>
+    </div>
+    <div class="rowlike">학습 기록 내보내기 <button class="btn" id="exp">JSON 저장</button></div>
+    <label>학습 기록 가져오기 <input type="file" id="imp" accept="application/json" style="max-width:180px"></label>
+    <div class="rowlike">학습 기록 초기화 <button class="btn again" id="reset">초기화</button></div>
+    <p class="muted">학습 기록은 이 브라우저(localStorage)에만 저장돼요. 다른 기기로 옮기려면 내보내기 → 가져오기를 쓰세요.</p>
+  </div>`;
+  const num = (elId, key, max) => {
+    document.getElementById(elId).onchange = (e) => {
+      s[key] = Math.min(max, Math.max(0, Math.round(+e.target.value) || 0));
+      e.target.value = s[key]; save(); session = null;
+    };
+  };
+  $main.querySelectorAll('[data-th]').forEach((b) => (b.onclick = () => {
+    s.theme = b.dataset.th; save(); applyTheme();
+    $main.querySelectorAll('[data-th]').forEach((c) => c.classList.toggle('on', c === b));
+  }));
+  num('npd', 'newPerDay', 100);
+  num('mrv', 'maxReviews', 500);
+  $main.querySelectorAll('[data-cat]').forEach((b) => (b.onclick = () => {
+    const k = b.dataset.cat;
+    s.cats = s.cats.includes(k) ? s.cats.filter((x) => x !== k) : [...s.cats, k];
+    save(); session = null; b.classList.toggle('on');
+  }));
+  document.getElementById('exp').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: 'application/json' }));
+    a.download = `tech-digest-study-${today()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  document.getElementById('imp').onchange = async (e) => {
+    try {
+      const data = JSON.parse(await e.target.files[0].text());
+      if (!data || typeof data.cards !== 'object' || Array.isArray(data.cards) || !data.cards) throw new Error('format');
+      const next = normalize(data);
+      const n = Object.keys(next.cards).length;
+      if (!confirm(`카드 ${n}장의 기록을 가져와 지금 기록을 덮어쓸까요?`)) { e.target.value = ''; return; }
+      state = next; save(); session = null; applyTheme(); renderSettings(); renderStreak();
+    } catch { alert('올바른 학습 기록 파일이 아니에요.'); e.target.value = ''; }
+  };
+  document.getElementById('reset').onclick = () => {
+    if (confirm('모든 학습 기록을 지울까요? 되돌릴 수 없어요.')) { localStorage.removeItem(STORE_KEY); state = defaults(); session = null; applyTheme(); render(); }
+  };
+}
+
+function render() {
+  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
+  renderStreak();
+  ({ today: renderToday, browse: renderBrowse, stats: renderStats, settings: renderSettings })[view]();
+}
+
+document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => {
+  view = b.dataset.view;
+  if (view === 'today' && session && (!session.queue.length || session.date !== today())) session = null;
+  render(); window.scrollTo(0, 0);
+}));
+
+document.addEventListener('keydown', (e) => {
+  if (view !== 'today' || closeModal || !session || !session.queue.length || e.target.tagName === 'INPUT') return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!session.revealed && (e.code === 'Space' || e.key === 'Enter')) { e.preventDefault(); session.revealed = true; session.anim = true; render(); }
+  else if (session.revealed && ['1', '2', '3', '4'].includes(e.key)) answer(+e.key);
+});
+
+fetch('items.json', { cache: 'no-cache' })
+  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then((data) => {
+    ITEMS = data.items;
+    BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
+    render();
+  })
+  .catch(() => {
+    $main.innerHTML = '<div class="card"><b>items.json을 불러오지 못했어요.</b><p class="muted">레포 루트에서 <code>node app/build-data.mjs</code>를 실행한 뒤, <code>python3 -m http.server 8090 -d app</code>처럼 웹 서버로 열어 주세요.</p></div>';
+  });
+</script>
+</body>
+</html>

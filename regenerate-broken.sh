@@ -164,6 +164,7 @@ printf '%s\n' "$uniq_dates" | while IFS= read -r d; do
 done
 
 cd "$BASE_DIR"
+node "$BASE_DIR/app/build-data.mjs" || echo "  ⚠ app/items.json 갱신 실패"
 if [ -n "$(git status --porcelain)" ]; then
   git add .
   git commit -m "Restore broken/missing daily digests ($count days)"

@@ -43,6 +43,18 @@
 | 13 | [entity-design](java/jpa/13-entity-design.md) | BaseEntity, AuditorAware, equals/hashCode |
 | 14 | [debugging](java/jpa/14-debugging.md) | p6spy, Hibernate 로그 설정 |
 
+## 복습 앱
+
+`app/`은 md 항목을 카드로 복습하는 정적 웹앱입니다. Anki식 간격 반복(다시/어려움/보통/쉬움)으로 매일 복습할 카드를 정하고, 학습 기록은 브라우저 localStorage에 저장합니다.
+
+- Architecture는 글이 길어 카드 복습에서는 기본으로 빠져 있고, 둘러보기에서 읽고 '읽음'으로 표시합니다(설정에서 바꿀 수 있음).
+- 카드는 `카테고리 + 제목`으로 식별하므로, md의 `### 제목`을 고치면 그 카드의 학습 기록은 새 카드로 다시 시작합니다.
+
+```bash
+node app/build-data.mjs                 # md → app/items.json (generate.sh가 매일 자동 실행)
+python3 -m http.server 8090 -d app      # http://localhost:8090 에서 열기
+```
+
 ## 사용법
 
 ```bash

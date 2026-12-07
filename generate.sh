@@ -305,6 +305,9 @@ fi
 
 echo "[$DATE] 다이제스트 생성 완료!"
 
+# 학습 앱 데이터(app/items.json) 갱신 — 실패해도 다이제스트 커밋은 진행
+node "$BASE_DIR/app/build-data.mjs" || echo "[$DATE] ⚠ app/items.json 갱신 실패"
+
 # Git commit & push (SKIP_GIT=1이면 스킵 — regenerate-broken.sh에서 배치 처리용)
 if [ "${SKIP_GIT:-0}" != "1" ]; then
   cd "$BASE_DIR"

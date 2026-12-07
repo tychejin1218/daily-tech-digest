@@ -1,5 +1,7 @@
 #!/bin/bash
 # DATE/MONTH은 환경변수로 override 가능 (regenerate-broken.sh에서 백필용으로 사용)
+# DATE를 직접 지정한 실행(백필)에서는 "최근 누락 자동 백필"을 돌리지 않는다
+[ -n "${DATE:-}" ] && DATE_OVERRIDDEN=1 || DATE_OVERRIDDEN=0
 DATE=${DATE:-$(date +%Y-%m-%d)}
 MONTH=${MONTH:-${DATE:0:7}}
 BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -13,8 +15,32 @@ REACT_DIR="$BASE_DIR/react/$MONTH"
 KOTLIN_DIR="$BASE_DIR/kotlin/$MONTH"
 mkdir -p "$JAVA_DIR" "$SPRING_DIR" "$DB_DIR" "$ARCH_DIR" "$REACT_DIR" "$KOTLIN_DIR"
 
+# 최근 누락 자동 백필: 지난 BACKFILL_DAYS일(기본 3일) 중 빠진 카테고리가 있는 날을 먼저 채운다.
+# Mac이 꺼져 있던 주말이나, 재시도까지 실패해 비어 있던 카테고리가 다음 실행 때 메워진다.
+# BACKFILL_FROM 이전 날짜는 정리로 비어 있는 날이 많아 대상에서 제외 (BACKFILL_DAYS=0이면 끔)
+BACKFILLED=0
+if [ "$DATE_OVERRIDDEN" = "0" ]; then
+  BACKFILL_FROM="${BACKFILL_FROM:-2026-12-01}"
+  i="${BACKFILL_DAYS:-3}"
+  while [ "$i" -ge 1 ]; do
+    d=$(date -v-"${i}"d +%Y-%m-%d)
+    i=$((i - 1))
+    [[ "$d" < "$BACKFILL_FROM" ]] && continue
+    missing=0
+    for cat in java springboot database architecture react kotlin; do
+      [ -s "$BASE_DIR/$cat/${d:0:7}/${d}.md" ] || missing=$((missing + 1))
+    done
+    [ "$missing" -eq 0 ] && continue
+    echo "[$DATE] ↺ $d 누락 ${missing}개 카테고리 백필"
+    DATE="$d" MONTH="${d:0:7}" SKIP_GIT=1 bash "${BASH_SOURCE[0]}"
+    BACKFILLED=1
+  done
+fi
+
 # Catch-up 가드: 오늘 6개 카테고리 파일이 모두 존재하고 비어있지 않으면 종료 (launchd RunAtLoad 중복 실행 방지)
-if [ -s "$JAVA_DIR/${DATE}.md" ] && \
+# 단, 방금 백필한 파일이 있으면 종료하지 않고 아래 커밋 단계까지 진행한다
+if [ "$BACKFILLED" = "0" ] && \
+   [ -s "$JAVA_DIR/${DATE}.md" ] && \
    [ -s "$SPRING_DIR/${DATE}.md" ] && \
    [ -s "$DB_DIR/${DATE}.md" ] && \
    [ -s "$ARCH_DIR/${DATE}.md" ] && \
@@ -26,16 +52,37 @@ fi
 
 # claude 호출 결과를 임시 파일에 받아 검증 후 통과분만 최종 파일로 이동
 # 사용법: run_claude <target_path> <label> [claude 추가옵션...] <<PROMPT ... PROMPT
-# 실패 시 최종 파일을 만들지 않으므로 다음 실행의 catch-up 가드가 자동 재시도
+# 실패하면 CLAUDE_TRIES회(기본 3회)까지 다시 시도한다. 끝내 실패하면 최종 파일을 만들지 않으므로
+# 13:30 catch-up 실행과 다음 날의 자동 백필이 다시 채운다
 run_claude() {
   local target="$1"; shift
   local label="$1"; shift
+  local prompt tries attempt
+  prompt=$(cat)   # heredoc은 한 번만 읽을 수 있으므로 재시도를 위해 변수에 보관
+  tries="${CLAUDE_TRIES:-3}"
+  attempt=1
+  while [ "$attempt" -le "$tries" ]; do
+    if run_claude_once "$target" "$label" "$prompt" "$@"; then
+      return 0
+    fi
+    if [ "$attempt" -lt "$tries" ]; then
+      echo "  ↻ $label 재시도 ($((attempt + 1))/$tries)" >&2
+      sleep "${CLAUDE_RETRY_SLEEP:-20}"
+    fi
+    attempt=$((attempt + 1))
+  done
+  return 1
+}
+
+run_claude_once() {
+  local target="$1"; shift
+  local label="$1"; shift
+  local prompt="$1"; shift
   local tmp err rc first_line size
   tmp=$(mktemp)
   err=$(mktemp)
 
-  # stdin(heredoc)는 caller에서 상속됨
-  claude -p "$@" > "$tmp" 2> "$err"
+  printf '%s\n' "$prompt" | claude -p "$@" > "$tmp" 2> "$err"
   rc=$?
 
   if [ "$rc" -ne 0 ]; then

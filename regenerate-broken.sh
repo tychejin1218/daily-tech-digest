@@ -58,7 +58,7 @@ done
 
 echo ""
 echo "=========================================="
-echo " Phase 2: 완전 누락 날짜 감지 (모든 카테고리가 없는 날)"
+echo " Phase 2: 누락 날짜 감지 (카테고리가 하나라도 없는 날)"
 echo "=========================================="
 # 최초 날짜 파악: 모든 카테고리 중 가장 이른 파일
 first_date=""
@@ -90,14 +90,14 @@ else
       f="$BASE_DIR/$cat/$m/${current}.md"
       [ ! -f "$f" ] && missing_count=$((missing_count + 1))
     done
-    if [ "$missing_count" -eq "$CAT_COUNT" ]; then
-      echo "  [누락] $current"
+    if [ "$missing_count" -ge 1 ]; then
+      echo "  [누락] $current (${missing_count}/${CAT_COUNT}개 카테고리)"
       missing_dates="${missing_dates}${current}"$'\n'
       affected_dates="${affected_dates}${current}"$'\n'
     fi
     current=$(date -j -f "%Y-%m-%d" -v+1d "$current" +"%Y-%m-%d")
   done
-  [ -z "$missing_dates" ] && echo "  완전 누락 날짜 없음"
+  [ -z "$missing_dates" ] && echo "  누락 날짜 없음"
 fi
 
 echo ""

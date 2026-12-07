@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tech Digest 복습</title>
+<!-- 홈 화면에 설치할 수 있는 앱(PWA) 정보 -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e9edf0">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="복습">
 <!-- 라이브러리는 비동기로 받는다. 못 받아도 앱은 내장 간이 렌더러로 동작한다. -->
 <script async src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js" onload="window.onLibReady && window.onLibReady()"></script>
 <script async src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js" onload="window.onLibReady && window.onLibReady()"></script>
@@ -250,6 +258,8 @@ function applyTheme() {
   const t = state.settings.theme;
   const dark = t === 'dark' || (t === 'system' && darkMq.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  // 휴대폰 상태 표시줄 색도 바탕색에 맞춘다
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#15181d' : '#e9edf0';
   document.getElementById('hl-light').media = dark ? 'not all' : 'all';
   document.getElementById('hl-dark').media = dark ? 'all' : 'not all';
 }
@@ -657,6 +667,9 @@ fetch('items.json', { cache: 'no-cache' })
   .catch(() => {
     $main.innerHTML = '<div class="card"><b>items.json을 불러오지 못했어요.</b><p class="muted">레포 루트에서 <code>node app/build-data.mjs</code>를 실행한 뒤, <code>python3 -m http.server 8090 -d app</code>처럼 웹 서버로 열어 주세요.</p></div>';
   });
+
+// 오프라인에서도 열리도록 서비스 워커 등록 (https 또는 localhost에서만 동작)
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>

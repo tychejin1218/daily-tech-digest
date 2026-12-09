@@ -167,6 +167,11 @@
   .settings input[type=number] { width: 72px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 16px; }
   .settings .btn { padding: 7px 14px; font-size: 14.5px; }
   .muted { color: var(--muted); font-size: 14px; }
+  .barend { display: flex; align-items: baseline; gap: 12px; }
+  #syncWarn { color: var(--red); font-size: 14px; }
+  .syncrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .syncrow input { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 16px; }
+  .syncrow a { color: var(--blue); font-size: 14.5px; }
   .linkbtn { border: 0; background: none; color: var(--blue); font-size: 15px; font-weight: 500; cursor: pointer; padding: 2px 0; border-bottom: 1px solid currentColor; }
 
   @media (max-width: 480px) {
@@ -179,7 +184,7 @@
 </head>
 <body>
 <header>
-  <div class="bar"><span class="brand">Tech Digest 복습</span><span class="streak" id="streak"></span></div>
+  <div class="bar"><span class="brand">Tech Digest 복습</span><span class="barend"><button class="linkbtn" id="syncWarn" hidden>동기화 안 됨</button><span class="streak" id="streak"></span></span></div>
   <nav>
     <button data-view="today" class="on">오늘</button>
     <button data-view="browse">둘러보기</button>
@@ -213,7 +218,8 @@ let closeModal = null;
 
 function defaults() {
   return {
-    cards: {}, read: {}, log: {}, newLog: {}, revLog: {}, extraNew: {}, extraRev: {},
+    cards: {}, read: {}, readAt: {}, log: {}, newLog: {}, revLog: {}, extraNew: {}, extraRev: {},
+    epoch: 0, settingsAt: 0,
     settings: { theme: 'system', newPerDay: 10, maxReviews: 50, cats: Object.keys(CAT).filter((k) => !READ_ONLY_DEFAULT.includes(k)) },
   };
 }
@@ -232,11 +238,14 @@ function normalize(s) {
       reps: int(c.reps, 0, 1e6, 0), lapses: int(c.lapses, 0, 1e6, 0),
       due: c.due, last: DATE_RE.test(c.last) ? c.last : c.due,
     };
+    if (Number.isFinite(c.ts) && c.ts > 0) cards[id].ts = c.ts; // 채점한 시각(ms). 기기 간 병합에 쓴다
   }
   const st = obj(s.settings);
   return {
     cards,
     read: Object.fromEntries(Object.entries(obj(s.read)).filter(([, v]) => DATE_RE.test(v))),
+    readAt: Object.fromEntries(Object.entries(obj(s.readAt)).filter(([, v]) => Number.isFinite(v) && v > 0)),
+    epoch: int(s.epoch, 0, 1e15, 0), settingsAt: int(s.settingsAt, 0, 1e15, 0),
     log: counts(s.log), newLog: counts(s.newLog), revLog: counts(s.revLog),
     extraNew: counts(s.extraNew), extraRev: counts(s.extraRev),
     settings: {
@@ -250,7 +259,187 @@ function normalize(s) {
 function load() {
   try { return normalize(JSON.parse(localStorage.getItem(STORE_KEY))); } catch { return defaults(); }
 }
-function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+function saveLocal() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+function save() { saveLocal(); scheduleSync(); }
+
+// ───────────────── 기기 간 동기화 (GitHub Gist) ─────────────────
+// 비공개 Gist의 파일 하나를 PC·휴대폰이 함께 읽고 쓴다. 올리기 전에 항상 내려받아 합치므로
+// 한쪽 기록이 다른 쪽을 덮어쓰지 않는다. 토큰은 학습 기록과 다른 키에 두어 내보내기 파일·Gist에 들어가지 않는다.
+const SYNC_KEY = 'tdd-sync-v1';
+const GIST_FILE = 'tech-digest-study.json';
+const GIST_API = 'https://api.github.com/gists';
+const COUNT_KEYS = ['log', 'newLog', 'revLog', 'extraNew', 'extraRev'];
+const SYNC_DELAY_MS = 2500;
+const blankSync = () => ({ token: '', gistId: '', lastSync: 0, base: null, error: '' });
+let sync = (() => {
+  try { const x = JSON.parse(localStorage.getItem(SYNC_KEY)); if (x && typeof x.token === 'string') return { ...blankSync(), ...x }; } catch {}
+  return blankSync();
+})();
+let syncTimer = null;
+let syncBusy = false;
+let syncAgain = false;
+function saveSync() { localStorage.setItem(SYNC_KEY, JSON.stringify(sync)); }
+
+// Gist에 올리는 내용. 화면 테마는 기기마다 따로 쓰므로 뺀다.
+const payload = (s) => ({ v: 1, ...s, settings: { newPerDay: s.settings.newPerDay, maxReviews: s.settings.maxReviews, cats: s.settings.cats } });
+const pickCounts = (s) => Object.fromEntries(COUNT_KEYS.map((k) => [k, { ...s[k] }]));
+// 키 순서와 상관없이 같은 내용이면 같은 문자열이 되게 한다
+const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x)
+  ? Object.fromEntries(Object.keys(x).sort().map((key) => [key, x[key]])) : x));
+
+// a=이 기기, b=Gist, base=지난 동기화 때 양쪽이 같았던 횟수 기록
+function mergeStates(a, b, base) {
+  // 초기화·가져오기를 한 쪽(epoch가 큰 쪽)은 다른 쪽 기록을 통째로 대체한다
+  if (a.epoch !== b.epoch) {
+    const w = a.epoch > b.epoch ? a : b;
+    return normalize({ ...w, settings: { ...w.settings, theme: a.settings.theme } });
+  }
+  const out = defaults();
+  out.epoch = a.epoch;
+  const keys = (...maps) => new Set(maps.flatMap((m) => Object.keys(m)));
+  // 카드: 더 나중에 채점한 쪽. 시각이 같으면 양쪽 기기가 같은 답을 고르도록 값으로 정한다
+  const stamp = (c) => c.ts || new Date(c.last + 'T00:00:00').getTime();
+  const rank = (c) => [stamp(c), c.due, c.reps, c.interval, c.lapses, c.ease];
+  const newer = (x, y) => {
+    const rx = rank(x); const ry = rank(y);
+    for (let i = 0; i < rx.length; i++) if (rx[i] !== ry[i]) return rx[i] > ry[i] ? x : y;
+    return x;
+  };
+  for (const id of keys(a.cards, b.cards)) {
+    const x = a.cards[id]; const y = b.cards[id];
+    out.cards[id] = !y ? x : !x ? y : newer(x, y);
+  }
+  // 읽음 표시: 더 나중에 누른 쪽(표시·취소 모두). 시각이 같으면 읽음 쪽, 둘 다 읽음이면 이른 날짜
+  for (const id of keys(a.read, b.read, a.readAt, b.readAt)) {
+    const ta = a.readAt[id] || 0; const tb = b.readAt[id] || 0;
+    let v;
+    if (ta !== tb) v = (ta > tb ? a : b).read[id];
+    else v = a.read[id] && b.read[id] ? (a.read[id] < b.read[id] ? a.read[id] : b.read[id]) : a.read[id] || b.read[id];
+    if (v) out.read[id] = v;
+    if (ta || tb) out.readAt[id] = Math.max(ta, tb);
+  }
+  // 날짜별 횟수: 지난 동기화 이후 양쪽에서 늘어난 만큼을 더한다. 기준이 없으면 큰 쪽
+  for (const k of COUNT_KEYS) {
+    const bs = (base && base[k]) || {};
+    for (const d of keys(a[k], b[k])) {
+      const x = a[k][d] || 0; const y = b[k][d] || 0;
+      out[k][d] = x + y - (base ? Math.min(bs[d] || 0, x, y) : Math.min(x, y));
+    }
+  }
+  // 설정: 더 나중에 바꾼 쪽. 한 번도 바꾼 적 없으면 먼저 올라간 Gist 쪽
+  const w = a.settingsAt > b.settingsAt ? a : b;
+  out.settings = { ...w.settings, theme: a.settings.theme };
+  out.settingsAt = w.settingsAt;
+  return normalize(out);
+}
+
+async function gh(path, opts = {}) {
+  const res = await fetch(GIST_API + path, {
+    cache: 'no-store', ...opts,
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${sync.token}`, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
+  });
+  if (!res.ok) { const e = new Error('http'); e.status = res.status; throw e; }
+  return res.json();
+}
+// 내 Gist 가운데 학습 기록 파일이 있는 것을 찾고, 없으면 비공개로 새로 만든다
+async function ensureGist() {
+  if (sync.gistId) return;
+  for (let page = 1; page <= 3; page++) {
+    const list = await gh(`?per_page=100&page=${page}`);
+    const hit = list.find((g) => g.files && g.files[GIST_FILE]);
+    if (hit) { sync.gistId = hit.id; saveSync(); return; }
+    if (list.length < 100) break;
+  }
+  const made = await gh('', { method: 'POST', body: JSON.stringify({
+    description: 'Tech Digest 복습 앱 학습 기록 (자동 동기화)', public: false,
+    files: { [GIST_FILE]: { content: JSON.stringify(payload(state)) } },
+  }) });
+  sync.gistId = made.id; saveSync();
+}
+async function readRemote() {
+  let g;
+  try { g = await gh('/' + sync.gistId); } catch (e) {
+    if (e.status === 404) { sync.gistId = ''; sync.base = null; saveSync(); e.gone = true; } // Gist가 지워졌으면 새로 만든다
+    throw e;
+  }
+  const f = g.files && g.files[GIST_FILE];
+  if (!f) return null;
+  const text = f.truncated ? await (await fetch(f.raw_url)).text() : f.content;
+  let data;
+  try { data = JSON.parse(text); } catch { throw new Error('format'); }
+  if (!data || typeof data.cards !== 'object' || Array.isArray(data.cards) || !data.cards) throw new Error('format');
+  return normalize(data);
+}
+
+async function syncNow() {
+  if (!sync.token) return;
+  if (syncBusy) { syncAgain = true; return; }
+  syncBusy = true;
+  clearTimeout(syncTimer); syncTimer = null;
+  paintSync();
+  try {
+    await ensureGist();
+    const remote = await readRemote();
+    // 여기부터 올리기 직전까지는 await가 없어, 그사이 채점한 내용이 빠지지 않는다
+    const before = canon(payload(state));
+    const merged = remote ? mergeStates(state, remote, sync.base) : state;
+    const pushed = JSON.stringify(payload(merged));
+    const after = canon(JSON.parse(pushed));
+    if (after !== before) {
+      state = merged; saveLocal();
+      sync.base = pickCounts(remote); saveSync(); // 올리기에 실패해도 다음 병합에서 두 번 더하지 않게
+      onRemoteChange();
+    }
+    if (!remote || after !== canon(payload(remote))) {
+      await gh('/' + sync.gistId, { method: 'PATCH', body: JSON.stringify({ files: { [GIST_FILE]: { content: pushed } } }) });
+    }
+    sync.base = pickCounts(JSON.parse(pushed)); sync.lastSync = Date.now(); sync.error = '';
+  } catch (e) {
+    // gist 권한이 없는 토큰으로 Gist를 만들면 GitHub가 404로 답하므로, 지워진 경우가 아니면 권한 문제로 본다
+    sync.error = e.gone ? 'gone' : [401, 403, 404].includes(e.status) ? 'auth' : e.message === 'format' ? 'format' : 'offline';
+    if (e.gone) syncAgain = true;
+  } finally {
+    if (sync.token) saveSync();
+    syncBusy = false;
+    paintSync();
+    if (syncAgain) { syncAgain = false; scheduleSync(); }
+  }
+}
+function scheduleSync() {
+  if (!sync.token) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, SYNC_DELAY_MS);
+}
+// 다른 기기 기록이 들어와 이 기기 기록이 바뀌었을 때 화면을 맞춘다
+function onRemoteChange() {
+  applyTheme();
+  if (!ITEMS.length) { session = null; return; }
+  if (view === 'today' && session && session.revealed) { session.stale = true; renderStreak(); return; } // 답을 보는 중이면 채점 뒤에
+  session = null;
+  if (closeModal) { renderStreak(); return; }
+  if (view === 'browse') { renderStreak(); renderBrowseList(); } else render();
+}
+function syncText() {
+  if (syncBusy) return '동기화하는 중…';
+  if (sync.error === 'auth') return '토큰이 만료됐거나 Gist 권한이 없어요. 연결을 끊고 새 토큰으로 다시 연결하세요.';
+  if (sync.error === 'format') return 'Gist에 있는 기록 파일을 읽을 수 없어 동기화를 멈췄어요. Gist의 파일을 지우면 이 기기 기록으로 다시 올려요.';
+  if (sync.error === 'gone') return 'Gist를 찾지 못해 새로 만드는 중이에요.';
+  if (sync.error === 'offline') return 'GitHub에 연결하지 못했어요. 기록은 이 기기에 남아 있고, 연결되면 다시 올려요.';
+  if (!sync.lastSync) return '아직 동기화하지 않았어요.';
+  return `마지막 동기화 ${new Date(sync.lastSync).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+}
+function paintSync() {
+  const el = document.getElementById('syncStatus');
+  if (el && sync.token) el.textContent = syncText();
+  // 조용히 실패하면 모르고 지나치므로, 손봐야 하는 오류는 머리말에도 알린다
+  document.getElementById('syncWarn').hidden = !(sync.token && ['auth', 'format'].includes(sync.error));
+}
+document.addEventListener('visibilitychange', () => {
+  if (!sync.token) return;
+  if (document.hidden) { if (syncTimer) syncNow(); } // 나가기 전에 밀린 기록을 올린다
+  else if (Date.now() - sync.lastSync > 30000) syncNow(); // 돌아오면 다른 기기 기록을 받는다
+});
+window.addEventListener('online', () => syncNow());
 
 // 화면 테마: 'system'이면 기기 설정을 따르고, 'light'/'dark'면 고정한다.
 const darkMq = matchMedia('(prefers-color-scheme: dark)');
@@ -343,6 +532,7 @@ function answer(grade) {
   const next = schedule(prev, grade);
   next.due = addDays(t, next.interval);
   next.last = t;
+  next.ts = Date.now();
   state.cards[id] = next;
   bump(state.log, t);
   save();
@@ -355,6 +545,7 @@ function answer(grade) {
   }
   session.done++;
   session.revealed = false;
+  if (session.stale) session = null; // 채점하는 사이 다른 기기 기록이 들어왔으면 세션을 새로 만든다
   render();
   window.scrollTo(0, 0);
 }
@@ -527,6 +718,7 @@ function openModal(id) {
     paint();
     readBtn.onclick = () => {
       if (state.read[id]) delete state.read[id]; else state.read[id] = today();
+      state.readAt[id] = Date.now();
       save(); paint();
       if (view === 'browse') renderBrowseList();
     };
@@ -594,15 +786,23 @@ function renderSettings() {
       <div class="chips">${Object.entries(CAT).map(([k, v]) => `<button class="chip ${s.cats.includes(k) ? 'on' : ''}" data-cat="${k}">${v}</button>`).join('')}</div>
       <div class="muted">Architecture는 글이 길어서 기본으로 빠져 있어요. 둘러보기에서 읽고 '읽음으로 표시'를 누르면 진도에 반영돼요.</div>
     </div>
+    <div style="padding:12px 0;border-bottom:1px solid var(--line)">
+      <div>기기 간 동기화</div>
+      ${sync.token ? `<p class="muted" id="syncStatus" style="margin:8px 0 10px">${esc(syncText())}</p>
+      <div class="syncrow"><button class="btn" id="syncGo">지금 동기화</button><button class="btn" id="syncOff">연결 끊기</button>${sync.gistId ? `<a href="https://gist.github.com/${esc(sync.gistId)}" target="_blank" rel="noopener">Gist 열기</a>` : ''}</div>`
+      : `<p class="muted" style="margin:8px 0 10px">GitHub 비공개 Gist에 학습 기록을 두고 PC와 휴대폰 기록을 맞춰요. <a href="https://github.com/settings/tokens/new?scopes=gist&description=tech-digest-study" target="_blank" rel="noopener" style="color:var(--blue)">gist 권한만 있는 토큰을 만들어</a> 기기마다 한 번씩 붙여 넣으세요. 토큰은 이 브라우저에만 저장돼요.</p>
+      <div class="syncrow"><input type="password" id="tok" placeholder="GitHub 토큰" autocomplete="off" aria-label="GitHub 토큰"><button class="btn" id="syncOn">연결</button></div>
+      <p class="muted" id="syncStatus" style="margin:8px 0 0" role="status"></p>`}
+    </div>
     <div class="rowlike">학습 기록 내보내기 <button class="btn" id="exp">JSON 저장</button></div>
     <label>학습 기록 가져오기 <input type="file" id="imp" accept="application/json" style="max-width:180px"></label>
     <div class="rowlike">학습 기록 초기화 <button class="btn again" id="reset">초기화</button></div>
-    <p class="muted">학습 기록은 이 브라우저(localStorage)에만 저장돼요. 다른 기기로 옮기려면 내보내기 → 가져오기를 쓰세요.</p>
+    <p class="muted">학습 기록은 이 브라우저(localStorage)에 저장돼요. 동기화를 연결하지 않았다면 내보내기 → 가져오기로 다른 기기에 옮길 수 있어요.</p>
   </div>`;
   const num = (elId, key, max) => {
     document.getElementById(elId).onchange = (e) => {
       s[key] = Math.min(max, Math.max(0, Math.round(+e.target.value) || 0));
-      e.target.value = s[key]; save(); session = null;
+      e.target.value = s[key]; state.settingsAt = Date.now(); save(); session = null;
     };
   };
   $main.querySelectorAll('[data-th]').forEach((b) => (b.onclick = () => {
@@ -614,8 +814,32 @@ function renderSettings() {
   $main.querySelectorAll('[data-cat]').forEach((b) => (b.onclick = () => {
     const k = b.dataset.cat;
     s.cats = s.cats.includes(k) ? s.cats.filter((x) => x !== k) : [...s.cats, k];
-    save(); session = null; b.classList.toggle('on');
+    state.settingsAt = Date.now(); save(); session = null; b.classList.toggle('on');
   }));
+  if (sync.token) {
+    document.getElementById('syncGo').onclick = () => syncNow().then(() => { if (view === 'settings') renderSettings(); });
+    document.getElementById('syncOff').onclick = () => {
+      if (!confirm('이 기기의 동기화 연결을 끊을까요? 이 기기와 Gist의 기록은 그대로 남아요.')) return;
+      sync = blankSync(); saveSync(); clearTimeout(syncTimer); syncTimer = null; paintSync(); renderSettings();
+    };
+  } else {
+    const connect = async () => {
+      const token = document.getElementById('tok').value.trim();
+      if (!token) return;
+      sync = { ...blankSync(), token }; saveSync();
+      renderSettings();
+      await syncNow();
+      if (sync.error) {
+        // 연결에 실패하면 토큰을 남기지 않는다
+        const msg = sync.error === 'auth' ? '토큰을 확인하지 못했어요. gist 권한이 있는 토큰인지 확인하세요.'
+          : sync.error === 'format' ? 'Gist에 있는 기록 파일을 읽을 수 없어요.' : 'GitHub에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도하세요.';
+        sync = blankSync(); saveSync(); paintSync();
+        if (view === 'settings') { renderSettings(); document.getElementById('syncStatus').textContent = msg; }
+      } else if (view === 'settings') renderSettings();
+    };
+    document.getElementById('syncOn').onclick = connect;
+    document.getElementById('tok').onkeydown = (e) => { if (e.key === 'Enter') connect(); };
+  }
   document.getElementById('exp').onclick = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: 'application/json' }));
@@ -629,12 +853,16 @@ function renderSettings() {
       if (!data || typeof data.cards !== 'object' || Array.isArray(data.cards) || !data.cards) throw new Error('format');
       const next = normalize(data);
       const n = Object.keys(next.cards).length;
-      if (!confirm(`카드 ${n}장의 기록을 가져와 지금 기록을 덮어쓸까요?`)) { e.target.value = ''; return; }
+      if (!confirm(`카드 ${n}장의 기록을 가져와 지금 기록을 덮어쓸까요?${sync.token ? '\n동기화로 연결된 다른 기기의 기록도 이 기록으로 바뀌어요.' : ''}`)) { e.target.value = ''; return; }
+      next.settings.theme = state.settings.theme;
+      next.epoch = Date.now();
       state = next; save(); session = null; applyTheme(); renderSettings(); renderStreak();
     } catch { alert('올바른 학습 기록 파일이 아니에요.'); e.target.value = ''; }
   };
   document.getElementById('reset').onclick = () => {
-    if (confirm('모든 학습 기록을 지울까요? 되돌릴 수 없어요.')) { localStorage.removeItem(STORE_KEY); state = defaults(); session = null; applyTheme(); render(); }
+    if (confirm(`모든 학습 기록을 지울까요? 되돌릴 수 없어요.${sync.token ? '\n동기화로 연결된 다른 기기의 기록도 지워져요.' : ''}`)) {
+      state = defaults(); state.epoch = Date.now(); save(); session = null; applyTheme(); render();
+    }
   };
 }
 
@@ -667,6 +895,10 @@ fetch('items.json', { cache: 'no-cache' })
   .catch(() => {
     $main.innerHTML = '<div class="card"><b>items.json을 불러오지 못했어요.</b><p class="muted">레포 루트에서 <code>node app/build-data.mjs</code>를 실행한 뒤, <code>python3 -m http.server 8090 -d app</code>처럼 웹 서버로 열어 주세요.</p></div>';
   });
+
+document.getElementById('syncWarn').onclick = () => { view = 'settings'; render(); window.scrollTo(0, 0); };
+paintSync();
+syncNow();
 
 // 오프라인에서도 열리도록 서비스 워커 등록 (https 또는 localhost에서만 동작)
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

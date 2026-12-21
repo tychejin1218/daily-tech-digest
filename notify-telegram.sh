@@ -7,6 +7,7 @@
 #   TELEGRAM_CHAT_ID    없으면 TELEGRAM_ACCESS_FILE(기본 ~/.claude/channels/telegram/access.json)의 allowFrom 첫 번째 ID
 #   TELEGRAM_NOTIFY=0   알림 끄기
 #   DRY_RUN=1           보내지 않고 메시지만 출력
+#   DIGEST_ALERT        메시지 맨 위에 강조해서 붙일 경고 (예: 로그인 만료)
 
 BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DATE="${1:-$(date +%Y-%m-%d)}"
@@ -18,6 +19,7 @@ APP_URL="${DIGEST_APP_URL:-https://tychejin1218.github.io/daily-tech-digest/app/
 
 # 메시지 만들기
 msg="📚 오늘의 다이제스트 ($DATE)"
+[ -n "${DIGEST_ALERT:-}" ] && msg="$msg"$'\n\n'"$DIGEST_ALERT"
 failed=""
 while IFS='|' read -r dir label; do
   f="$BASE_DIR/$dir/$MONTH/${DATE}.md"

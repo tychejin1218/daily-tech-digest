@@ -6,6 +6,16 @@ DATE=${DATE:-$(date +%Y-%m-%d)}
 MONTH=${MONTH:-${DATE:0:7}}
 BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# 인증 오류 플래그: Claude 로그인 만료 같은 인증 오류가 한 번이라도 나면 이 파일을 만들고,
+# 그 뒤의 모든 Claude 호출(백필 하위 실행 포함)을 재시도 없이 건너뛴다. 최상위 실행이 만들고 지운다
+if [ -z "${AUTH_FAIL_FLAG:-}" ]; then
+  export AUTH_FAIL_FLAG="${TMPDIR:-/tmp}/daily-digest-auth-failed.$$"
+  OWN_AUTH_FLAG=1
+  rm -f "$AUTH_FAIL_FLAG"
+else
+  OWN_AUTH_FLAG=0
+fi
+
 # 월별 폴더 (카테고리/YYYY-MM/)
 JAVA_DIR="$BASE_DIR/java/$MONTH"
 SPRING_DIR="$BASE_DIR/springboot/$MONTH"
@@ -34,6 +44,7 @@ if [ "$DATE_OVERRIDDEN" = "0" ]; then
     echo "[$DATE] ↺ $d 누락 ${missing}개 카테고리 백필"
     DATE="$d" MONTH="${d:0:7}" SKIP_GIT=1 bash "${BASH_SOURCE[0]}"
     BACKFILLED=1
+    [ -f "$AUTH_FAIL_FLAG" ] && break   # 인증 오류면 나머지 날짜 백필도 멈춘다
   done
 fi
 
@@ -57,13 +68,23 @@ fi
 run_claude() {
   local target="$1"; shift
   local label="$1"; shift
-  local prompt tries attempt
+  local prompt tries attempt rc
   prompt=$(cat)   # heredoc은 한 번만 읽을 수 있으므로 재시도를 위해 변수에 보관
+  if [ -f "$AUTH_FAIL_FLAG" ]; then
+    echo "⊘ $label 건너뜀 (Claude 인증 오류)" >&2
+    return 1
+  fi
   tries="${CLAUDE_TRIES:-3}"
   attempt=1
   while [ "$attempt" -le "$tries" ]; do
-    if run_claude_once "$target" "$label" "$prompt" "$@"; then
-      return 0
+    run_claude_once "$target" "$label" "$prompt" "$@"
+    rc=$?
+    [ "$rc" -eq 0 ] && return 0
+    if [ "$rc" -eq 2 ]; then
+      # 인증 오류는 다시 시도해도 풀리지 않으므로 바로 멈추고, 이후 호출도 모두 건너뛰게 표시한다
+      : > "$AUTH_FAIL_FLAG"
+      echo "🔑 Claude 인증 오류 — 재시도 없이 생성을 멈춤 (터미널에서 claude 실행 후 /login 필요)" >&2
+      return 1
     fi
     if [ "$attempt" -lt "$tries" ]; then
       echo "  ↻ $label 재시도 ($((attempt + 1))/$tries)" >&2
@@ -84,6 +105,13 @@ run_claude_once() {
 
   printf '%s\n' "$prompt" | claude -p "$@" > "$tmp" 2> "$err"
   rc=$?
+
+  # 인증 오류(로그인 만료·잘못된 키)면 2를 돌려 재시도하지 않게 한다
+  if grep -qiE "Failed to authenticate|OAuth access token|authentication_error|Not logged in|Invalid API key|Please run /login|API Error: 401" "$tmp" "$err" 2>/dev/null; then
+    echo "✗ $label 실패 (인증 오류): $(cat "$tmp" "$err" 2>/dev/null | tr '\n' ' ' | head -c 160)" >&2
+    rm -f "$tmp" "$err"
+    return 2
+  fi
 
   if [ "$rc" -ne 0 ]; then
     echo "✗ $label 실패 (exit=$rc) — stderr: $(head -c 300 "$err")" >&2
@@ -369,6 +397,12 @@ fi
 # Telegram 알림: 오늘 제목 목록과 실패한 카테고리를 보낸다 (백필 실행·SKIP_GIT 실행에서는 보내지 않음)
 if [ "$DATE_OVERRIDDEN" = "0" ] && [ "${SKIP_GIT:-0}" != "1" ]; then
   NOTE=""
-  [ "$BACKFILLED" = "1" ] && NOTE="↺ 지난 며칠의 누락분도 함께 채웠어요."
-  bash "$BASE_DIR/notify-telegram.sh" "$DATE" "$NOTE"
+  ALERT=""
+  if [ "$BACKFILLED" = "1" ] && [ ! -f "$AUTH_FAIL_FLAG" ]; then
+    NOTE="↺ 지난 며칠의 누락분도 함께 채웠어요."
+  fi
+  [ -f "$AUTH_FAIL_FLAG" ] && ALERT="🔑 Claude 로그인이 만료돼 생성을 멈췄어요. 터미널에서 claude 실행 후 /login 하면 다음 실행 때 자동으로 채워집니다."
+  DIGEST_ALERT="$ALERT" bash "$BASE_DIR/notify-telegram.sh" "$DATE" "$NOTE"
 fi
+
+[ "$OWN_AUTH_FLAG" = "1" ] && rm -f "$AUTH_FAIL_FLAG"

@@ -133,11 +133,18 @@ fi
 echo ""
 echo "=========================================="
 echo " Phase 4: 재생성 (DATE override + SKIP_GIT=1)"
+# 인증 오류가 나면 하위 generate.sh가 이 파일을 만들고, 남은 날짜는 건너뛴다
+export AUTH_FAIL_FLAG="${TMPDIR:-/tmp}/daily-digest-auth-failed.$$"
+rm -f "$AUTH_FAIL_FLAG"
 echo "=========================================="
 printf '%s\n' "$uniq_dates" | while IFS= read -r d; do
   [ -z "$d" ] && continue
   echo ""
   echo "▶▶▶ $d"
+  if [ -f "$AUTH_FAIL_FLAG" ]; then
+    echo "  🔑 Claude 인증 오류로 남은 날짜 백필 중단 ($d부터)"
+    break
+  fi
   DATE="$d" SKIP_GIT=1 bash "$BASE_DIR/generate.sh" || {
     rc=$?
     echo "  ⚠ $d generate.sh 리턴 코드 $rc — 다음 날짜로 진행"

@@ -12,7 +12,8 @@ const CATEGORIES = ['java', 'springboot', 'database', 'architecture', 'react', '
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
-    return statSync(p).isDirectory() ? walk(p) : name.endsWith('.md') ? [p] : [];
+    // README.md는 로드맵·안내 문서라 카드로 만들지 않는다
+    return statSync(p).isDirectory() ? walk(p) : name.endsWith('.md') && name !== 'README.md' ? [p] : [];
   });
 }
 

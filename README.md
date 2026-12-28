@@ -17,7 +17,7 @@
 | [**architecture/**](architecture/) | 레이어드·DDD·MSA·가용성·실전 시스템 설계 (10일 단위로 단계 순환) | 1개/일 |
 | [**react/**](react/) | JSX, 컴포넌트, Hooks, 상태관리, Router (입문자 대상) | 2개/일 |
 | [**kotlin/**](kotlin/) | 기본 문법, null safety, 스코프 함수, 코루틴 기초, Java와 비교 (입문자 대상) | 2개/일 |
-| [**aws/**](aws/) | SAA 시험 대비: IAM, VPC, EC2, S3, RDS·DynamoDB, SQS·SNS, Lambda, DR, 비용 — 9개 영역을 하루씩 순환, 항목마다 예상 문제 1개 (2026-12-28~) | 2개/일 |
+| [**aws/**](aws/) ([로드맵](aws/README.md)) | SAA 시험 대비: IAM, VPC, EC2, S3, RDS·DynamoDB, SQS·SNS, Lambda, DR, 비용 — 9개 영역을 하루씩 순환, 항목마다 예상 문제 1개 (2026-12-28~) | 2개/일 |
 
 > 2026-12-01에 기존 노트를 정리했습니다. IT 뉴스 카테고리를 없애고, 어렵거나 반복된 항목을 지워 주제별로 한 번씩만 남겼습니다. 그래서 그 이전 날짜에는 파일이 없는 날이 많습니다.
 

@@ -30,6 +30,11 @@ mkdir -p "$JAVA_DIR" "$SPRING_DIR" "$DB_DIR" "$ARCH_DIR" "$REACT_DIR" "$KOTLIN_D
 AWS_FROM="${AWS_FROM:-2026-12-28}"
 aws_active() { [[ ! "$1" < "$AWS_FROM" ]]; }
 
+# 일시 중지: paused-categories 파일에 적힌 카테고리(한 줄에 하나, #은 주석)는 생성·백필·누락 판정에서 건너뛴다.
+# 다시 켤 때는 그 줄을 지우고, 멈춰 있던 기간이 백필되지 않게 BACKFILL_FROM·SCAN_FROM 기본값을 재개일로 올린다
+PAUSED_CATS=" $(grep -v '^[[:space:]]*#' "$BASE_DIR/paused-categories" 2>/dev/null | tr -s '[:space:]' ' ') "
+is_paused() { [[ "$PAUSED_CATS" == *" $1 "* ]]; }
+
 # 최근 누락 자동 백필: 지난 BACKFILL_DAYS일(기본 3일) 중 빠진 카테고리가 있는 날을 먼저 채운다.
 # Mac이 꺼져 있던 주말이나, 재시도까지 실패해 비어 있던 카테고리가 다음 실행 때 메워진다.
 # BACKFILL_FROM 이전 날짜는 정리로 비어 있는 날이 많아 대상에서 제외 (BACKFILL_DAYS=0이면 끔)
@@ -44,6 +49,7 @@ if [ "$DATE_OVERRIDDEN" = "0" ]; then
     missing=0
     for cat in java springboot database architecture react kotlin aws; do
       [ "$cat" = "aws" ] && ! aws_active "$d" && continue
+      is_paused "$cat" && continue
       [ -s "$BASE_DIR/$cat/${d:0:7}/${d}.md" ] || missing=$((missing + 1))
     done
     [ "$missing" -eq 0 ] && continue
@@ -57,12 +63,12 @@ fi
 # Catch-up 가드: 오늘 카테고리 파일이 모두 존재하고 비어있지 않으면 종료 (launchd RunAtLoad 중복 실행 방지)
 # 단, 방금 백필한 파일이 있으면 종료하지 않고 아래 커밋 단계까지 진행한다
 if [ "$BACKFILLED" = "0" ] && \
-   [ -s "$JAVA_DIR/${DATE}.md" ] && \
-   [ -s "$SPRING_DIR/${DATE}.md" ] && \
-   [ -s "$DB_DIR/${DATE}.md" ] && \
-   [ -s "$ARCH_DIR/${DATE}.md" ] && \
-   [ -s "$REACT_DIR/${DATE}.md" ] && \
-   [ -s "$KOTLIN_DIR/${DATE}.md" ] && \
+   { is_paused java || [ -s "$JAVA_DIR/${DATE}.md" ]; } && \
+   { is_paused springboot || [ -s "$SPRING_DIR/${DATE}.md" ]; } && \
+   { is_paused database || [ -s "$DB_DIR/${DATE}.md" ]; } && \
+   { is_paused architecture || [ -s "$ARCH_DIR/${DATE}.md" ]; } && \
+   { is_paused react || [ -s "$REACT_DIR/${DATE}.md" ]; } && \
+   { is_paused kotlin || [ -s "$KOTLIN_DIR/${DATE}.md" ]; } && \
    { ! aws_active "$DATE" || [ -s "$AWS_DIR/${DATE}.md" ]; }; then
   echo "[$DATE] 이미 생성 완료 — 건너뜀"
   exit 0
@@ -221,7 +227,9 @@ echo "[$DATE] 다이제스트 생성 시작... ($JAVA_FILE) [아키텍처: $ARCH
 PREAMBLE=$'[중요 출력 형식 규칙]\n- 이 응답의 stdout이 그대로 마크다운 파일로 저장됩니다. 도구 사용, 파일 생성/저장 시도, 리드 문장, 진행 요약, 완료 안내를 절대 하지 마세요.\n- 응답 첫 문자는 반드시 `#` 세 개(### 제목) 로 시작해야 합니다. 리드 인사나 메타 설명 금지.\n- 요청한 콘텐츠 마크다운 그 자체만 출력하세요.\n\n'
 
 # Java
-if [ ! -s "$JAVA_DIR/${DATE}.md" ]; then
+if is_paused java; then
+echo "⏸ Java 일시 중지 — 건너뜀"
+elif [ ! -s "$JAVA_DIR/${DATE}.md" ]; then
 run_claude "$JAVA_DIR/$JAVA_FILE" "Java" <<EOF
 ${PREAMBLE}오늘($DATE) Java 실무 팁 2개를 한국어 마크다운으로 작성해주세요.
 
@@ -248,7 +256,9 @@ echo "⊙ Java 이미 존재 — 건너뜀"
 fi
 
 # Spring Boot
-if [ ! -s "$SPRING_DIR/${DATE}.md" ]; then
+if is_paused springboot; then
+echo "⏸ Spring Boot 일시 중지 — 건너뜀"
+elif [ ! -s "$SPRING_DIR/${DATE}.md" ]; then
 run_claude "$SPRING_DIR/$SPRING_FILE" "Spring Boot" <<EOF
 ${PREAMBLE}오늘($DATE) Spring Boot 실무 팁 2개를 한국어 마크다운으로 작성해주세요.
 
@@ -275,7 +285,9 @@ echo "⊙ Spring Boot 이미 존재 — 건너뜀"
 fi
 
 # Database
-if [ ! -s "$DB_DIR/${DATE}.md" ]; then
+if is_paused database; then
+echo "⏸ Database 일시 중지 — 건너뜀"
+elif [ ! -s "$DB_DIR/${DATE}.md" ]; then
 run_claude "$DB_DIR/$DB_FILE" "Database" <<EOF
 ${PREAMBLE}오늘($DATE) Database 관련 실무 팁 2개를 한국어 마크다운으로 작성해주세요.
 
@@ -302,7 +314,9 @@ echo "⊙ Database 이미 존재 — 건너뜀"
 fi
 
 # 아키텍처 — 커리큘럼 단계에 따라 난이도를 점진적으로 올림
-if [ ! -s "$ARCH_DIR/${DATE}.md" ]; then
+if is_paused architecture; then
+echo "⏸ 아키텍처 일시 중지 — 건너뜀"
+elif [ ! -s "$ARCH_DIR/${DATE}.md" ]; then
 run_claude "$ARCH_DIR/$ARCH_FILE" "아키텍처 ($ARCH_LEVEL)" <<EOF
 ${PREAMBLE}오늘($DATE)은 백엔드 개발자 아키텍처 학습의 **$ARCH_LEVEL** 단계입니다. 아래 범위 내에서 아직 다루지 않은 주제 1개를 골라 한국어 마크다운으로 깊이 있게 작성해주세요.
 
@@ -334,7 +348,9 @@ echo "⊙ 아키텍처 이미 존재 — 건너뜀"
 fi
 
 # React 기초
-if [ ! -s "$REACT_DIR/${DATE}.md" ]; then
+if is_paused react; then
+echo "⏸ React 일시 중지 — 건너뜀"
+elif [ ! -s "$REACT_DIR/${DATE}.md" ]; then
 run_claude "$REACT_DIR/$REACT_FILE" "React" <<EOF
 ${PREAMBLE}오늘($DATE) React 기초 지식/팁 2개를 한국어 마크다운으로 작성해주세요.
 
@@ -361,7 +377,9 @@ echo "⊙ React 이미 존재 — 건너뜀"
 fi
 
 # Kotlin 기초
-if [ ! -s "$KOTLIN_DIR/${DATE}.md" ]; then
+if is_paused kotlin; then
+echo "⏸ Kotlin 일시 중지 — 건너뜀"
+elif [ ! -s "$KOTLIN_DIR/${DATE}.md" ]; then
 run_claude "$KOTLIN_DIR/$KOTLIN_FILE" "Kotlin" <<EOF
 ${PREAMBLE}오늘($DATE) Kotlin 기초 지식/팁 2개를 한국어 마크다운으로 작성해주세요.
 
@@ -387,29 +405,38 @@ else
 echo "⊙ Kotlin 이미 존재 — 건너뜀"
 fi
 
+# 장 번호 → 범위 설명 (aws/README.md 로드맵의 10개 장, 그 밖의 값은 실전 단계)
+aws_area() {
+  case "$1" in
+  1) echo "1장 보안·권한 — IAM 사용자·그룹·역할·정책, 정책 평가, STS·AssumeRole, 권한 경계, 리소스 기반 정책, 루트 계정 보호, 결제·글로벌 인프라 기초" ;;
+  2) echo "2장 컴퓨팅 — EC2 인스턴스 유형·구매 옵션(온디맨드·예약·스팟·Savings Plans), AMI, 탄력적 IP, 배치 그룹, ELB(ALB·NLB·GWLB)와 대상 그룹, Auto Scaling 정책" ;;
+  3) echo "3장 스토리지 — EBS 볼륨 유형·스냅샷, 인스턴스 스토어, EFS, S3 스토리지 클래스·수명 주기·버전 관리·복제·객체 잠금·암호화·액세스 관리·정적 호스팅·전송 가속" ;;
+  4) echo "4장 데이터 전송·하이브리드 — Storage Gateway, FSx(Windows·Lustre 등), Transfer Family, DataSync, Snowball, AWS Backup" ;;
+  5) echo "5장 콘텐츠 전송·데이터베이스 — CloudFront(캐싱·보안), Global Accelerator, RDS 다중 AZ·읽기 전용 복제본, Aurora, ElastiCache, DynamoDB, DMS" ;;
+  6) echo "6장 분석·애플리케이션 통합 — Athena, Redshift, EMR, Glue, Kinesis, SQS(표준·FIFO·DLQ), SNS 팬아웃, Amazon MQ, API Gateway, Step Functions, EventBridge" ;;
+  7) echo "7장 보안 서비스·관리·거버넌스 — Cognito, IAM Identity Center, Directory Service, KMS, Secrets Manager, ACM, WAF·Shield·Firewall Manager, GuardDuty·Macie·Inspector, Organizations, CloudWatch, CloudTrail, Config, Systems Manager" ;;
+  8) echo "8장 네트워크 — Route 53 라우팅 정책, VPC·서브넷·라우팅, NAT Gateway, Security Group vs NACL, VPC 피어링, VPN·Direct Connect, Transit Gateway, VPC 엔드포인트(게이트웨이·인터페이스), 데이터 전송 비용" ;;
+  9) echo "9장 자동화·컨테이너·서버리스 — CloudFormation, ECS, EKS, Fargate, Lambda, Elastic Beanstalk, AWS Batch" ;;
+  10) echo "10장 재해 복구·비용 — DR 전략(백업·복원, 파일럿 라이트, 웜 스탠바이, 멀티 사이트)과 RTO/RPO, 비용 최적화 도구(Cost Explorer, Budgets, Trusted Advisor), 주요 ML 서비스 이름과 용도" ;;
+  *) echo "실전 — 1~10장 전 범위. 여러 서비스를 함께 고르는 복합 상황형 문제 위주" ;;
+  esac
+}
+
 # AWS 자격증 (Solutions Architect – Associate 준비)
-# 오늘이 AWS 몇 일차인지로 9개 영역을 하루씩 순환한다 (같은 영역은 9일마다 돌아옴)
+# 지금 공부 중인 장(aws/PROGRESS의 숫자, aws/README.md 로드맵 기준 1~10)의 범위에서 만든다. 0이면 실전 단계 — 전 범위 섞어서
 if aws_active "$DATE" && [ ! -s "$AWS_DIR/${DATE}.md" ]; then
-AWS_COUNT=$(ls "$BASE_DIR/aws"/[0-9][0-9][0-9][0-9]-[0-9][0-9]/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].md 2>/dev/null | wc -l | tr -d ' ')
-AWS_DAY=$((AWS_COUNT + 1))
-case $(( (AWS_DAY - 1) % 9 )) in
-  0) AWS_AREA="보안·권한 — IAM(사용자·그룹·역할·정책), 최소 권한, STS·AssumeRole, 리소스 기반 정책, KMS 암호화, Secrets Manager vs Parameter Store, Cognito 기초" ;;
-  1) AWS_AREA="네트워킹 — VPC, 퍼블릭/프라이빗 서브넷, 라우팅 테이블, IGW·NAT Gateway, Security Group vs NACL, VPC 엔드포인트, VPC 피어링·Transit Gateway 기초" ;;
-  2) AWS_AREA="컴퓨팅 — EC2 인스턴스 유형, AMI, 구매 옵션(온디맨드·예약·스팟·Savings Plans), Auto Scaling, ELB(ALB·NLB) 차이와 선택" ;;
-  3) AWS_AREA="스토리지 — S3 스토리지 클래스·수명 주기·버전 관리·복제, EBS 볼륨 유형·스냅샷, EFS vs EBS vs S3 선택, 인스턴스 스토어" ;;
-  4) AWS_AREA="데이터베이스 — RDS 다중 AZ vs 읽기 전용 복제본, Aurora, DynamoDB(키 설계·용량 모드·DAX), ElastiCache(Redis·Memcached) 선택" ;;
-  5) AWS_AREA="디커플링·메시징 — SQS(표준·FIFO·가시성 타임아웃·DLQ), SNS 팬아웃, EventBridge, Kinesis vs SQS 선택" ;;
-  6) AWS_AREA="서버리스·컨테이너 — Lambda(동시성·콜드 스타트·트리거), API Gateway, ECS·Fargate·EKS 차이, Step Functions 기초" ;;
-  7) AWS_AREA="고가용성·재해 복구 — 리전·AZ, Route 53 라우팅 정책, CloudFront, DR 전략(백업·파일럿 라이트·웜 스탠바이·멀티 사이트), RTO/RPO, AWS Backup" ;;
-  *) AWS_AREA="모니터링·비용 최적화 — CloudWatch 지표·알람·로그, CloudTrail vs Config, 비용 탐색기·Budgets, 비용 관점의 아키텍처 선택(스팟, S3 클래스, 서버리스)" ;;
-esac
-echo "  AWS 영역: Day $AWS_DAY — ${AWS_AREA%% —*}"
+AWS_CH=$(tr -dc '0-9' < "$BASE_DIR/aws/PROGRESS" 2>/dev/null)
+AWS_CH="${AWS_CH:-1}"
+AWS_AREA=$(aws_area "$AWS_CH")
+echo "  AWS 범위: ${AWS_AREA%% —*}"
+# 지금 장의 교재 섹션 제목 — 매일 노트가 교재 설명을 그대로 반복하지 않게 한다
+AWS_GUIDE_TITLES=$(grep -h '^### ' "$BASE_DIR/aws/guide/$(printf '%02d' "$AWS_CH" 2>/dev/null)"-*.md 2>/dev/null | grep -v '^### Q[0-9]' | sed 's/^### /- /')
 run_claude "$AWS_DIR/$AWS_FILE" "AWS" <<EOF
 ${PREAMBLE}오늘($DATE) AWS Certified Solutions Architect – Associate 시험 대비 학습 노트 2개를 한국어 마크다운으로 작성해주세요.
 
 독자: Spring Boot 백엔드 개발자. 애플리케이션 개발은 익숙하지만 AWS 인프라는 입문~초급이고, 이 자격증을 준비 중.
-오늘의 영역: $AWS_AREA
-이 영역 안에서 시험에 자주 나오는 개념 2개를 고르세요. 특히 "A와 B 중 무엇을 고르나"처럼 헷갈리기 쉬운 비교를 우선합니다.
+지금 공부 중인 범위: $AWS_AREA
+이 범위 안에서 시험에 자주 나오는 개념 2개를 고르세요. 특히 "A와 B 중 무엇을 고르나"처럼 헷갈리기 쉬운 비교를 우선합니다.
 
 작성 가이드:
 - 쉽게 설명. AWS 용어는 처음 나올 때 괄호로 한 줄 풀이하고, 가능하면 온프레미스나 Spring 개념에 빗대어 설명.
@@ -420,6 +447,9 @@ ${PREAMBLE}오늘($DATE) AWS Certified Solutions Architect – Associate 시험 
 
 최근에 이미 다룬 주제이므로 반드시 제외해주세요 (같은 서비스의 같은 개념을 다른 각도로 다시 다루는 것도 중복으로 간주):
 ${RECENT_AWS:-없음}
+
+아래는 독자가 읽는 교재에 이미 있는 섹션입니다. 같은 설명을 반복하지 말고, 교재가 다루지 않은 세부 비교·함정·구체적 상황을 골라 주세요:
+${AWS_GUIDE_TITLES:-없음}
 
 형식 (항목 사이는 --- 로 구분, 마지막 항목 뒤에는 --- 없음):
 ### 제목 (한 줄, 40자 이내. 번호·접두어·부제·대시 금지)
@@ -441,6 +471,56 @@ ${RECENT_AWS:-없음}
 EOF
 elif aws_active "$DATE"; then
 echo "⊙ AWS 이미 존재 — 건너뜀"
+fi
+
+# AWS 누적 문제 세트: 마지막 세트(없으면 AWS_FROM) 이후 7일이 지났으면 1장~지금 장 범위에서 10문제를 만든다.
+# 요일이 아니라 간격으로 판단해서 Mac이 꺼져 있던 날이 끼어도 다음 실행 때 만들어진다. 오늘 실행에서만 (백필 실행 제외)
+if aws_active "$DATE" && [ "$DATE_OVERRIDDEN" = "0" ] && [ ! -f "$AUTH_FAIL_FLAG" ]; then
+  AWS_PRACTICE_DIR="$BASE_DIR/aws/practice"
+  last_practice=$(ls "$AWS_PRACTICE_DIR"/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].md 2>/dev/null | tail -1 | xargs -I{} basename {} .md)
+  practice_due=$(date -j -f "%Y-%m-%d" -v+"${AWS_PRACTICE_EVERY:-7}"d "${last_practice:-$AWS_FROM}" +%Y-%m-%d)
+  if [[ ! "$DATE" < "$practice_due" ]]; then
+    P_CH=$(tr -dc '0-9' < "$BASE_DIR/aws/PROGRESS" 2>/dev/null); P_CH="${P_CH:-1}"
+    if [ "$P_CH" -ge 1 ] && [ "$P_CH" -le 10 ]; then P_RANGE="1장~${P_CH}장"; P_MAX="$P_CH"; else P_RANGE="1장~10장 전 범위"; P_MAX=10; fi
+    # 범위에 드는 장의 주제와, 이미 낸 문제 제목(장별 연습 문제 + 지난 세트)
+    P_TOPICS=$(for n in $(seq 1 "$P_MAX"); do echo "- $(aws_area "$n")"; done)
+    P_ASKED=$( { for n in $(seq 1 "$P_MAX"); do grep -h '^### ' "$BASE_DIR/aws/guide/$(printf '%02d' "$n")"-*-quiz.md 2>/dev/null; done; grep -h '^### ' "$AWS_PRACTICE_DIR"/*.md 2>/dev/null; } | sed 's/^### \(Q[0-9]*\. \)\{0,1\}/- /')
+    mkdir -p "$AWS_PRACTICE_DIR"
+    echo "  AWS 누적 문제 세트: $P_RANGE"
+    run_claude "$AWS_PRACTICE_DIR/${DATE}.md" "AWS 누적 문제" <<EOF
+${PREAMBLE}AWS Certified Solutions Architect – Associate 시험 대비 누적 복습 문제 10개를 한국어 마크다운으로 작성해주세요.
+
+독자: Spring Boot 백엔드 개발자, AWS 입문~초급. 아래 범위까지 공부했습니다.
+출제 범위 ($P_RANGE):
+${P_TOPICS:-$P_RANGE}
+
+출제 가이드:
+- 실제 시험처럼 상황을 주고 보기 A~D 중 하나를 고르는 문제. 문제마다 정답을 가르는 조건 키워드(가장 비용 효율적인 / 운영 부담이 가장 적은 / 가장 안전한 / 가장 빠르게 복구)를 넣을 것.
+- 범위 안의 장을 고르게 섞고, 가능하면 두 장 이상의 서비스가 함께 나오는 복합 상황을 포함.
+- 범위 밖 서비스가 정답이 되는 문제는 금지. 정답은 조건에 대해 하나로 명확해야 함.
+- 수치(한도, 기간, 가격)는 확실한 공식 값만. 불확실하면 쓰지 말 것.
+
+이미 낸 문제이므로 같은 상황·같은 판단 포인트를 반복하지 마세요:
+${P_ASKED:-없음}
+
+형식 (문제 사이는 --- 로 구분, 마지막 문제 뒤에는 --- 없음):
+### 문제를 한 줄로 요약한 질문 (40자 이내, 번호 금지, 물음표로 끝남)
+상황 설명 2~4문장
+
+- A. 보기
+- B. 보기
+- C. 보기
+- D. 보기
+
+<details><summary>정답 보기</summary>
+
+정답: X — 왜 정답인지와 오답이 틀린 이유 (2~3문장)
+
+</details>
+
+> 💡 **핵심**: 한 문장
+EOF
+  fi
 fi
 
 echo "[$DATE] 다이제스트 생성 완료!"

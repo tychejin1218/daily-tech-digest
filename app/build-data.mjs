@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 카테고리 폴더의 md 파일을 항목(### 제목) 단위로 나눠 app/items.json으로 만든다.
 // 사용법: node app/build-data.mjs
-import { readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -50,6 +50,13 @@ function toItem(raw, category, date, file) {
   return { id, category, date, title, body, summary, file };
 }
 
+// AWS 교재(aws/guide/NN-*.md)는 지금 공부 중인 장까지만 카드로 만든다. 진도는 aws/PROGRESS의 숫자(1~10),
+// 0이나 범위 밖 값은 실전 단계라 전부 연다. 아직 안 배운 장의 카드가 복습에 먼저 나오는 것을 막는다.
+const progressFile = join(ROOT, 'aws', 'PROGRESS');
+const progressRaw = existsSync(progressFile) ? parseInt(readFileSync(progressFile, 'utf8').replace(/\D/g, ''), 10) : 1;
+const awsProgress = progressRaw >= 1 && progressRaw <= 10 ? progressRaw : Number.isNaN(progressRaw) ? 1 : Infinity;
+let lockedGuide = 0;
+
 const items = [];
 const seen = new Set();
 for (const category of CATEGORIES) {
@@ -59,6 +66,8 @@ for (const category of CATEGORIES) {
   for (const path of paths) {
     const rel = relative(ROOT, path);
     const isJpa = rel.startsWith('java/jpa/');
+    const guide = rel.match(/^aws\/guide\/(\d+)-/);
+    if (guide && Number(guide[1]) > awsProgress) { lockedGuide++; continue; }
     const dm = rel.match(/(\d{4}-\d{2}-\d{2})/);
     const cat = isJpa ? 'jpa' : category;
     const date = dm ? dm[1] : null;
@@ -76,3 +85,4 @@ const out = join(ROOT, 'app', 'items.json');
 writeFileSync(out, '{"items":[\n' + items.map((i) => JSON.stringify(i)).join(',\n') + '\n]}\n');
 const counts = items.reduce((a, i) => ((a[i.category] = (a[i.category] || 0) + 1), a), {});
 console.log(`items.json: ${items.length} items`, counts);
+if (lockedGuide) console.log(`AWS 교재 ${lockedGuide}개 파일은 진도(aws/PROGRESS=${awsProgress}) 이후라 카드에서 제외`);

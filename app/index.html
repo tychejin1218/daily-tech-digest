@@ -203,6 +203,8 @@ const CAT = {
 };
 // 아키텍처 글은 길어서(수천 자) 카드 복습에는 기본으로 넣지 않고, 둘러보기에서 읽고 '읽음' 표시를 한다.
 const READ_ONLY_DEFAULT = ['architecture'];
+// '아는 카테고리' 기록(settings.known)이 생기기 전부터 있던 카테고리. 기록이 없는 저장본은 이 목록을 안다고 본다.
+const LEGACY_CATS = ['java', 'jpa', 'springboot', 'database', 'architecture', 'react', 'kotlin'];
 const STORE_KEY = 'tdd-study-v1';
 const DAY = 86400000;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -220,7 +222,7 @@ function defaults() {
   return {
     cards: {}, read: {}, readAt: {}, log: {}, newLog: {}, revLog: {}, extraNew: {}, extraRev: {},
     epoch: 0, settingsAt: 0,
-    settings: { theme: 'system', newPerDay: 10, maxReviews: 50, cats: Object.keys(CAT).filter((k) => !READ_ONLY_DEFAULT.includes(k)) },
+    settings: { theme: 'system', newPerDay: 10, maxReviews: 50, cats: Object.keys(CAT).filter((k) => !READ_ONLY_DEFAULT.includes(k)), known: Object.keys(CAT) },
   };
 }
 // 저장된 값·가져온 파일을 믿지 않고 형식을 맞춘다. 형식이 틀린 항목은 버린다.
@@ -241,6 +243,12 @@ function normalize(s) {
     if (Number.isFinite(c.ts) && c.ts > 0) cards[id].ts = c.ts; // 채점한 시각(ms). 기기 간 병합에 쓴다
   }
   const st = obj(s.settings);
+  // 저장한 뒤에 새로 생긴 카테고리(예: AWS)는 복습 대상에 자동으로 켠다. 사용자가 직접 끈 카테고리는 known에 남아 다시 켜지지 않는다.
+  const known = Array.isArray(st.known) ? st.known.filter((k) => CAT[k]) : LEGACY_CATS;
+  const cats = Array.isArray(st.cats) ? st.cats.filter((k) => CAT[k]) : d.settings.cats;
+  for (const k of Object.keys(CAT)) {
+    if (Array.isArray(st.cats) && !known.includes(k) && !READ_ONLY_DEFAULT.includes(k) && !cats.includes(k)) cats.push(k);
+  }
   return {
     cards,
     read: Object.fromEntries(Object.entries(obj(s.read)).filter(([, v]) => DATE_RE.test(v))),
@@ -252,7 +260,7 @@ function normalize(s) {
       theme: ['system', 'light', 'dark'].includes(st.theme) ? st.theme : 'system',
       newPerDay: int(st.newPerDay, 0, 100, d.settings.newPerDay),
       maxReviews: int(st.maxReviews, 0, 500, d.settings.maxReviews),
-      cats: Array.isArray(st.cats) ? st.cats.filter((k) => CAT[k]) : d.settings.cats,
+      cats, known: Object.keys(CAT),
     },
   };
 }
@@ -281,7 +289,7 @@ let syncAgain = false;
 function saveSync() { localStorage.setItem(SYNC_KEY, JSON.stringify(sync)); }
 
 // Gist에 올리는 내용. 화면 테마는 기기마다 따로 쓰므로 뺀다.
-const payload = (s) => ({ v: 1, ...s, settings: { newPerDay: s.settings.newPerDay, maxReviews: s.settings.maxReviews, cats: s.settings.cats } });
+const payload = (s) => ({ v: 1, ...s, settings: { newPerDay: s.settings.newPerDay, maxReviews: s.settings.maxReviews, cats: s.settings.cats, known: s.settings.known } });
 const pickCounts = (s) => Object.fromEntries(COUNT_KEYS.map((k) => [k, { ...s[k] }]));
 // 키 순서와 상관없이 같은 내용이면 같은 문자열이 되게 한다
 const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x)

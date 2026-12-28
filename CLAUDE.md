@@ -24,7 +24,7 @@
   - **React**: 내부 구현(Fiber 등)·고급 최적화 위주 주제
   - **Kotlin**: 컴파일러 내부(바이트코드, CPS 변환), inline/crossinline/reified 같은 고급 주제
 - **아키텍처 커리큘럼**: 아키텍처 파일 수로 일차를 계산해 Lv1 기초 → Lv2 도메인·계층 설계 → Lv3 분산 시스템 → Lv4 클라우드 네이티브·가용성 → Lv5 실전 시스템 설계를 10일 단위로 순환
-- **AWS 커리큘럼**: Solutions Architect – Associate 시험 대비. AWS 파일 수로 일차를 계산해 9개 영역(보안·네트워킹·컴퓨팅·스토리지·DB·메시징·서버리스/컨테이너·고가용성/DR·모니터링/비용)을 하루씩 순환. 항목마다 개념 설명 → `**시험 포인트**` → `**예상 문제**`(정답은 `<details>`로 접음) → 💡 순서. 중복 확인은 전체 AWS 파일 대상. `AWS_FROM`(기본 2026-12-28) 이전 날짜는 생성·백필·누락 판정에서 제외
+- **AWS 커리큘럼**: Solutions Architect – Associate 시험 대비. [aws/README.md](aws/README.md) 로드맵이 10개 장과 8주 계획을 정한다. 매일 노트는 `aws/PROGRESS`의 숫자(지금 공부 중인 장, 0이면 실전 단계 전 범위)로 범위를 정한다 — 사용자가 "N장 시작"이라고 하면 이 숫자를 바꾼다. 장별 교재는 `aws/guide/NN-*.md`, 연습 문제는 `NN-*-quiz.md`(카드 앞면이 질문이 되도록 `### Q번호. 질문`). 항목마다 개념 설명 → `**시험 포인트**` → `**예상 문제**`(정답은 `<details>`로 접음) → 💡 순서. `AWS_FROM`(기본 2026-12-28) 이전 날짜는 생성·백필·누락 판정에서 제외. `README.md`는 복습 카드에서 제외. 교재(`aws/guide/`) 카드는 `aws/PROGRESS` 장까지만 `items.json`에 들어가므로(0이면 전부), 진도를 바꾸면 `node app/build-data.mjs`를 돌려 커밋한다. 마지막 세트(없으면 `AWS_FROM`) 이후 7일(`AWS_PRACTICE_EVERY`)이 지나면 오늘 실행에서 `aws/practice/YYYY-MM-DD.md` 누적 문제 10개(1장~지금 장)를 함께 만든다
 
 ## 명령어
 
@@ -48,7 +48,12 @@ daily-tech-digest/
 ├── react/YYYY-MM/       # React 기초 (2개 항목) — 월별 폴더
 ├── kotlin/YYYY-MM/      # Kotlin 기초 (2개 항목) — 월별 폴더
 ├── aws/YYYY-MM/         # AWS SAA 자격증 대비 (2개 항목, 예상 문제 포함) — 월별 폴더
+│   ├── README.md        # 로드맵 (시험 개요, 10개 장, 8주 계획)
+│   ├── PROGRESS         # 지금 공부 중인 장 번호
+│   ├── guide/           # 장별 교재·연습 문제 — 일일분 아님
+│   └── practice/        # 7일마다 자동 생성되는 누적 문제 세트
 ├── app/                 # 복습 웹앱 (index.html + build-data.mjs → items.json. items.json은 자동 생성물이라 직접 수정 금지. 카드 ID가 `카테고리+제목` 해시라서 기존 `### 제목`을 고치면 그 카드의 학습 기록이 끊김)
+├── paused-categories    # 일시 중지할 카테고리 목록 (한 줄에 하나). 적힌 카테고리는 생성·백필·누락 판정·실패 알림에서 제외
 ├── generate.sh          # 생성 스크립트
 ├── notify-telegram.sh   # 생성 결과(오늘 제목·실패 카테고리)를 Telegram으로 전송
 └── regenerate-broken.sh # 손상 파일·누락 날짜(카테고리 하나만 빠진 날 포함) 백필 스크립트
@@ -79,6 +84,8 @@ daily-tech-digest/
 새 파일 작성 시 해당 카테고리의 월 폴더(`YYYY-MM`) 최근 파일을 읽고 `### 제목` 목록을 확인한 뒤 겹치는 주제를 피할 것. `generate.sh`는 월 폴더를 가로질러 카테고리별 모든 일일 파일의 제목을 자동 확인하며(`java/jpa/` 같은 비날짜 폴더는 제외), 같은 API·어노테이션을 다른 각도로 다시 다루는 것도 중복으로 본다. 수동 작성 시에도 동일하게 적용.
 
 ## 자동화
+
+- **일시 중지**: 2026-12-29부터 AWS 시험 준비 기간 동안 java·springboot·database·architecture·react·kotlin 생성을 `paused-categories`로 멈춰 두었다. 다시 켤 때는 해당 줄을 지우고, 멈춘 기간이 백필되지 않도록 `generate.sh`의 `BACKFILL_FROM`과 `regenerate-broken.sh`의 `SCAN_FROM` 기본값을 재개일로 올린다
 
 - **스케줄**: 매일 08:40 (기본 실행) + 13:30 (catch-up — 08:40에 누락된 카테고리만 채움). launchd: `~/Library/LaunchAgents/com.tychejin1218.daily-tech-digest.plist`
 - **로그**: `generate.log`

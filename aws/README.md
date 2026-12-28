@@ -5,9 +5,10 @@ AWS Certified Solutions Architect – Associate(SAA-C03) 준비용 로드맵. Sp
 | 자료 | 위치 | 쓰는 법 |
 |---|---|---|
 | 로드맵 (이 문서) | `aws/README.md` | 전체 지도와 주차별 계획. 막막할 때 여기로 돌아온다 |
-| 장별 교재 | [`aws/guide/`](guide/) | 주교재. 한 장씩 처음부터 읽는다 |
+| 장별 교재 | [`aws/guide/`](guide/) | 주교재. 장마다 개념을 처음부터 설명하고 비교·시험 포인트를 정리했다 |
 | 장별 연습 문제 | `aws/guide/NN-*-quiz.md` | 장을 다 읽은 뒤 바로 푼다. 틀린 문제는 복습 앱에서 다시 본다 |
-| 매일 노트 | `aws/YYYY-MM/YYYY-MM-DD.md` | 자동 생성. 개념 2개 + 예상 문제. 짧은 복습용 |
+| 누적 문제 세트 | `aws/practice/YYYY-MM-DD.md` | 7일마다 자동 생성. 1장부터 지금 장까지 섞은 10문제 |
+| 매일 노트 | `aws/YYYY-MM/YYYY-MM-DD.md` | 자동 생성. **지금 공부 중인 장**의 개념 2개 + 예상 문제. 장은 [`aws/PROGRESS`](PROGRESS) 숫자로 정한다 |
 | 복습 앱 | [app](https://tychejin1218.github.io/daily-tech-digest/app/) | 교재·문제·노트가 모두 AWS 카드로 들어간다 |
 
 ## 시험 개요
@@ -39,49 +40,54 @@ AWS Certified Solutions Architect – Associate(SAA-C03) 준비용 로드맵. Sp
 
 ## 전체 지도
 
-9개 장은 매일 노트가 도는 9개 영역과 같다. 장을 순서대로 읽고, 매일 노트는 복습용으로 본다.
+시험 범위를 10개 장으로 묶었다. 1장부터 순서대로 본다. 장을 끝내면 [`aws/PROGRESS`](PROGRESS)의 숫자를 다음 장으로 바꾼다(저한테 "2장 시작"이라고 말해도 된다). 매일 노트가 그 장 범위에서 나온다.
 
 | 장 | 주제 | 꼭 알아야 할 서비스 | 자주 나오는 비교 |
 |---|---|---|---|
 | [1](guide/01-security.md) | 보안·권한 | IAM, STS, Organizations(SCP), KMS, Secrets Manager, Cognito, WAF, Shield, GuardDuty | 사용자 vs 역할, SCP vs 권한 경계, Secrets Manager vs Parameter Store, WAF vs Shield |
-| 2 | 네트워킹 | VPC, 서브넷, IGW, NAT Gateway, Security Group, NACL, VPC 엔드포인트, Transit Gateway | Security Group vs NACL, 게이트웨이 엔드포인트 vs 인터페이스 엔드포인트, 피어링 vs Transit Gateway |
-| 3 | 컴퓨팅 | EC2, AMI, Auto Scaling, ELB(ALB·NLB) | 온디맨드 vs 예약 vs 스팟 vs Savings Plans, ALB vs NLB |
-| 4 | 스토리지 | S3, EBS, EFS, FSx, 인스턴스 스토어 | S3 스토리지 클래스, EBS vs EFS vs S3, gp3 vs io2 |
-| 5 | 데이터베이스 | RDS, Aurora, DynamoDB, ElastiCache | 다중 AZ vs 읽기 전용 복제본, RDS vs Aurora vs DynamoDB, Redis vs Memcached |
-| 6 | 디커플링·메시징 | SQS, SNS, EventBridge, Kinesis | 표준 vs FIFO, SQS vs SNS vs EventBridge, SQS vs Kinesis |
-| 7 | 서버리스·컨테이너 | Lambda, API Gateway, ECS, Fargate, EKS, Step Functions | Lambda vs Fargate vs EC2, ECS vs EKS |
-| 8 | 고가용성·재해 복구 | 리전·AZ, Route 53, CloudFront, Global Accelerator, AWS Backup | 4가지 DR 전략, Route 53 라우팅 정책, CloudFront vs Global Accelerator |
-| 9 | 모니터링·비용 | CloudWatch, CloudTrail, Config, Cost Explorer, Budgets, Trusted Advisor | CloudWatch vs CloudTrail vs Config |
+| [2](guide/02-compute.md) | 컴퓨팅 | EC2, AMI, 배치 그룹, ELB(ALB·NLB·GWLB), Auto Scaling | 온디맨드 vs 예약 vs 스팟 vs Savings Plans, ALB vs NLB, 스케일링 정책 종류 |
+| [3](guide/03-storage.md) | 스토리지 | EBS, 인스턴스 스토어, EFS, S3 | EBS vs EFS vs S3, gp3 vs io2, S3 스토리지 클래스, 버전 관리·복제·객체 잠금 |
+| [4](guide/04-data-transfer.md) | 데이터 전송·하이브리드 | Storage Gateway, FSx, Transfer Family, DataSync, Snowball, AWS Backup | DataSync vs Storage Gateway vs Snowball, FSx 종류 |
+| [5](guide/05-cdn-database.md) | 콘텐츠 전송·데이터베이스 | CloudFront, Global Accelerator, RDS, Aurora, ElastiCache, DynamoDB, DMS | CloudFront vs Global Accelerator, 다중 AZ vs 읽기 전용 복제본, RDS vs Aurora vs DynamoDB |
+| [6](guide/06-analytics-integration.md) | 분석·애플리케이션 통합 | Athena, Redshift, EMR, Glue, Kinesis, SQS, SNS, Amazon MQ, API Gateway, Step Functions, EventBridge | SQS 표준 vs FIFO, SQS vs SNS vs EventBridge, SQS vs Kinesis, Athena vs Redshift |
+| [7](guide/07-security-governance.md) | 보안 서비스·관리·거버넌스 | Directory Service, ACM, Firewall Manager, Organizations, CloudWatch, CloudTrail, Config, Systems Manager | CloudWatch vs CloudTrail vs Config, 보안 서비스 이름 구별(1장 복습) |
+| [8](guide/08-network.md) | 네트워크 | Route 53, VPC, 서브넷, NAT Gateway, Security Group, NACL, 피어링, VPN, Direct Connect, Transit Gateway, VPC 엔드포인트 | Security Group vs NACL, 게이트웨이 vs 인터페이스 엔드포인트, VPN vs Direct Connect, Route 53 라우팅 정책 |
+| [9](guide/09-automation-serverless.md) | 자동화·컨테이너·서버리스 | CloudFormation, ECS, EKS, Fargate, Lambda, Elastic Beanstalk, Batch | Lambda vs Fargate vs EC2, ECS vs EKS, Beanstalk vs CloudFormation |
+| [10](guide/10-dr-cost.md) | 재해 복구·비용·ML 서비스 이름 | DR 4가지 전략, Cost Explorer, Budgets, Trusted Advisor, SageMaker·Rekognition 등 이름 | 백업·파일럿 라이트·웜 스탠바이·멀티 사이트, RTO/RPO |
+| 실전 | 실전 문제 풀이 | 전 범위 | 틀린 문제는 해당 장으로 돌아가 다시 읽는다 |
 
-장 링크가 없는 곳은 아직 작성 전이다.
+장마다 교재(`NN-이름.md`)와 연습 문제 10개(`NN-이름-quiz.md`)가 있다. 교재는 전부 읽을 수 있지만, 복습 앱 카드는 `aws/PROGRESS`의 장까지만 열린다(아직 안 배운 장의 카드가 먼저 나오지 않게).
+
+교재의 수치는 2026-12 기준 공식 문서 값이다. gp3 상한, S3 객체 최대 크기, SQS 메시지 크기처럼 최근에 바뀐 값은 예전 자료·기출과 다를 수 있고, 그런 곳에는 교재에 따로 표시해 두었다. Snowball Edge처럼 신규 고객 제공이 끝난 서비스도 시험에는 여전히 나올 수 있다.
 
 ## 기간과 주차별 계획
 
-**기준**: 평일 하루 1시간, 주말 하루 2시간 → 주 약 9시간, **총 8주(약 70시간)**.
+**기준**: 평일 하루 1시간, 주말 하루 2시간 → 주 약 9시간, **총 8주(약 70시간)**. 2026-12-28 시작이면 2027-02-21 전후 응시.
 
-AWS를 실무에서 조금이라도 써 봤거나 하루 2시간씩 볼 수 있으면 5~6주로 줄어든다. 반대로 바쁜 주가 끼면 1~2주 늘려 잡는다. 기간보다 중요한 건 7~8주차의 문제 풀이를 건너뛰지 않는 것이다.
+하루 2시간씩 쓸 수 있으면 5~6주까지 당길 수 있다. 바쁜 주가 끼면 1~2주 늘린다. 기간보다 중요한 건 7~8주차 실전 문제 풀이를 건너뛰지 않는 것이다.
 
-| 주차 | 할 일 | 끝났다는 기준 |
+| 주차 | 장 | 끝났다는 기준 |
 |---|---|---|
-| 1주 | 1장 보안·권한. AWS 계정 만들기(루트 MFA, 관리자용 IAM 사용자 또는 Identity Center), 결제 알림 설정 | 1장 연습 문제 80% 이상 |
-| 2주 | 2장 네트워킹. 콘솔에서 VPC·서브넷을 직접 만들어 본다 | 퍼블릭/프라이빗 서브넷 구성을 그림으로 그릴 수 있음 |
-| 3주 | 3장 컴퓨팅, 4장 스토리지 | 각 장 연습 문제 80% 이상 |
-| 4주 | 5장 데이터베이스 | RDS·Aurora·DynamoDB를 고르는 기준을 설명할 수 있음 |
-| 5주 | 6장 메시징, 7장 서버리스·컨테이너 | 각 장 연습 문제 80% 이상 |
-| 6주 | 8장 고가용성·DR, 9장 모니터링·비용 | 4가지 DR 전략을 RTO/RPO와 함께 설명할 수 있음 |
-| 7주 | 공식 연습 문제 세트 + 모의고사 1~2회. 틀린 문제는 해당 장으로 돌아가 다시 읽기 | 모의고사 70% 이상 |
-| 8주 | 모의고사 2~3회, 약한 장 다시 보기, 시험 응시 | 모의고사 연속 75~80% 이상이면 응시 |
+| 1주 | 1장 | AWS 계정 생성(루트 MFA, 결제 알림), 1장 연습 문제 80% 이상 |
+| 2주 | 2장 | EC2 웹서버 + ALB + Auto Scaling 실습을 한 번 따라 해 봄 |
+| 3주 | 3·4장 | S3 스토리지 클래스와 데이터 전송 서비스를 고르는 기준을 설명할 수 있음 |
+| 4주 | 5·6장 | RDS·Aurora·DynamoDB, SQS·SNS·EventBridge 선택 기준을 설명할 수 있음 |
+| 5주 | 7·8장 | 퍼블릭/프라이빗 서브넷 VPC를 그림으로 그릴 수 있음. 가장 무거운 주라 주말을 넉넉히 잡는다 |
+| 6주 | 9·10장 | 4가지 DR 전략을 RTO/RPO와 함께 설명할 수 있음. 남는 시간에 1~8장 연습 문제 다시 풀기 |
+| 7주 | 실전 | 실전 문제를 시간 재고 풀기. 오답을 장별로 정리, 정답률 70% 이상 |
+| 8주 | 실전 | 약한 장 다시 보기. 마지막 세트들 75~80% 이상이면 응시 |
 
 **하루 1시간 쓰는 법**
 
-1. 교재 한 섹션 읽기 (30~40분). 모르는 서비스는 콘솔에서 화면만이라도 열어 본다.
-2. 복습 앱에서 AWS 카드 복습 (10분).
-3. 그날 매일 노트의 예상 문제 풀기 (10분).
+1. 그날 분량의 교재 섹션 읽기 (30~40분). 실습은 직접 해 보되 끝나면 리소스를 지운다.
+2. 복습 앱 AWS 카드 복습 (10~15분).
+3. 그날 매일 노트의 예상 문제 풀기 (5~10분).
 
-**모의고사 단계에서 지킬 것**
+**실전 문제 풀이 단계에서 지킬 것**
 
-- 점수보다 오답 해설이 중요하다. 틀린 문제는 "왜 내 답이 틀렸고 정답의 어떤 키워드가 결정적이었나"를 한 줄로 남긴다.
-- 맞혔어도 찍어서 맞힌 문제는 틀린 것으로 친다.
+- 실전 문제는 [AWS Skill Builder](https://skillbuilder.aws/)의 공식 연습 문제 세트, 장별 연습 문제, 누적 문제 세트를 쓴다.
+- 해설을 보기 전에 문제를 먼저 직접 푼다. 해설부터 보면 아는 것 같은 착각만 남는다.
+- 틀린 문제는 "왜 내 답이 틀렸고 정답의 어떤 키워드가 결정적이었나"를 한 줄로 남긴다. 맞혔어도 찍어서 맞힌 문제는 틀린 것으로 친다.
 - 문제에 나온 조건 키워드(비용 최소, 운영 부담 최소, 가장 빠른 복구, 서버리스)를 표시하며 읽는 습관을 들인다.
 
 ## 실습 환경

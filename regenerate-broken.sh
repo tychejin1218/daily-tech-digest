@@ -10,6 +10,8 @@ BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CATS="java springboot database architecture react kotlin aws"
 # AWS 카테고리는 AWS_FROM부터 생성 — 그 이전 날짜는 누락으로 보지 않는다
 AWS_FROM="${AWS_FROM:-2026-12-28}"
+# paused-categories에 적힌 카테고리는 누락으로 보지 않는다 (generate.sh와 같은 규칙)
+PAUSED_CATS=" $(grep -v '^[[:space:]]*#' "$BASE_DIR/paused-categories" 2>/dev/null | tr -s '[:space:]' ' ') "
 TODAY=$(date +%Y-%m-%d)
 
 DRY_RUN=0
@@ -89,6 +91,7 @@ else
     cat_count=0
     for cat in $CATS; do
       [ "$cat" = "aws" ] && [[ "$current" < "$AWS_FROM" ]] && continue
+      [[ "$PAUSED_CATS" == *" $cat "* ]] && continue   # 일시 중지한 카테고리
       cat_count=$((cat_count + 1))
       m="${current:0:7}"
       f="$BASE_DIR/$cat/$m/${current}.md"

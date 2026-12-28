@@ -25,6 +25,8 @@ while IFS='|' read -r dir label; do
   f="$BASE_DIR/$dir/$MONTH/${DATE}.md"
   # AWS는 AWS_FROM(기본 2026-12-28)부터 생성하므로 그 이전 날짜에는 실패로 표시하지 않는다
   [ "$dir" = "aws" ] && [[ "$DATE" < "${AWS_FROM:-2026-12-28}" ]] && continue
+  # 일시 중지한 카테고리(paused-categories)는 실패로 표시하지 않는다
+  grep -v '^[[:space:]]*#' "$BASE_DIR/paused-categories" 2>/dev/null | grep -qx "[[:space:]]*$dir[[:space:]]*" && continue
   if [ -s "$f" ]; then
     titles=$(grep '^### ' "$f" | sed 's/^### /• /')
     msg="$msg"$'\n\n'"$label"$'\n'"$titles"
@@ -42,6 +44,10 @@ aws|AWS
 CATS
 
 [ -n "$failed" ] && msg="$msg"$'\n\n'"⚠ 생성 실패: $failed"
+# 오늘 AWS 누적 문제 세트가 만들어졌으면 알린다
+if [ -s "$BASE_DIR/aws/practice/${DATE}.md" ]; then
+  msg="$msg"$'\n\n'"📝 AWS 누적 문제 $(grep -c '^### ' "$BASE_DIR/aws/practice/${DATE}.md")개가 추가됐어요."
+fi
 [ -n "$NOTE" ] && msg="$msg"$'\n\n'"$NOTE"
 msg="$msg"$'\n\n'"복습: $APP_URL"
 

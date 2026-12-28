@@ -182,12 +182,12 @@ REACT_FILE=$(get_filename "$REACT_DIR")
 KOTLIN_FILE=$(get_filename "$KOTLIN_DIR")
 AWS_FILE=$(get_filename "$AWS_DIR")
 
-RECENT_JAVA=$(get_recent_topics "$BASE_DIR/java" 60)
-RECENT_SPRING=$(get_recent_topics "$BASE_DIR/springboot" 60)
-RECENT_DB=$(get_recent_topics "$BASE_DIR/database" 60)  # 같은 주제 반복이 잦아 범위를 넓힘
-RECENT_ARCH=$(get_recent_topics "$BASE_DIR/architecture" 60)  # 10일 단위로 단계가 순환하므로 직전 순환분까지 확인
-RECENT_REACT=$(get_recent_topics "$BASE_DIR/react" 60)
-RECENT_KOTLIN=$(get_recent_topics "$BASE_DIR/kotlin" 60)
+RECENT_JAVA=$(get_recent_topics "$BASE_DIR/java" 400)
+RECENT_SPRING=$(get_recent_topics "$BASE_DIR/springboot" 400)
+RECENT_DB=$(get_recent_topics "$BASE_DIR/database" 400)  # 같은 주제 반복이 잦아 범위를 넓힘
+RECENT_ARCH=$(get_recent_topics "$BASE_DIR/architecture" 400)  # 10일 단위로 단계가 순환하므로 직전 순환분까지 확인
+RECENT_REACT=$(get_recent_topics "$BASE_DIR/react" 400)
+RECENT_KOTLIN=$(get_recent_topics "$BASE_DIR/kotlin" 400)
 RECENT_AWS=$(get_recent_topics "$BASE_DIR/aws" 400)  # 시험 범위를 빠짐없이 돌도록 전체 기간을 확인
 
 # 아키텍처 커리큘럼 단계 자동 결정 — 메인 일일 파일(YYYY-MM-DD.md)만 카운트하여 오늘이 몇 일차인지 계산

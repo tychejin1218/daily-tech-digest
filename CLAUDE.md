@@ -24,7 +24,7 @@
   - **React**: 내부 구현(Fiber 등)·고급 최적화 위주 주제
   - **Kotlin**: 컴파일러 내부(바이트코드, CPS 변환), inline/crossinline/reified 같은 고급 주제
 - **아키텍처 커리큘럼**: 아키텍처 파일 수로 일차를 계산해 Lv1 기초 → Lv2 도메인·계층 설계 → Lv3 분산 시스템 → Lv4 클라우드 네이티브·가용성 → Lv5 실전 시스템 설계를 10일 단위로 순환
-- **AWS 커리큘럼**: Solutions Architect – Associate 시험 대비. [aws/README.md](aws/README.md) 로드맵이 10개 장과 8주 계획을 정한다. 매일 노트는 `aws/PROGRESS`의 숫자(지금 공부 중인 장, 0이면 실전 단계 전 범위)로 범위를 정한다 — 사용자가 "N장 시작"이라고 하면 이 숫자를 바꾼다. 장별 교재는 `aws/guide/NN-*.md`, 연습 문제는 `NN-*-quiz.md`(카드 앞면이 질문이 되도록 `### Q번호. 질문`). 항목마다 개념 설명 → `**시험 포인트**` → `**예상 문제**`(정답은 `<details>`로 접음) → 💡 순서. `AWS_FROM`(기본 2026-12-28) 이전 날짜는 생성·백필·누락 판정에서 제외. `README.md`는 복습 카드에서 제외. 교재(`aws/guide/`) 카드는 `aws/PROGRESS` 장까지만 `items.json`에 들어가므로(0이면 전부), 진도를 바꾸면 `node app/build-data.mjs`를 돌려 커밋한다. 마지막 세트(없으면 `AWS_FROM`) 이후 7일(`AWS_PRACTICE_EVERY`)이 지나면 오늘 실행에서 `aws/practice/YYYY-MM-DD.md` 누적 문제 10개(1장~지금 장)를 함께 만든다
+- **AWS 커리큘럼**: Solutions Architect – Associate 시험 대비. [aws/README.md](aws/README.md) 로드맵이 10개 장과 8주 계획을 정한다. 매일 노트는 `aws/PROGRESS`의 숫자(지금 공부 중인 장, 0이면 실전 단계 전 범위)로 범위를 정한다 — 사용자가 "N장 시작"이라고 하면 이 숫자를 바꾼다. `generate.sh`도 `AWS_FROM`부터 센 주차에 맞춰 이 숫자를 자동으로 올린다(1주 1장, 2주 2장, 3주 3·4장, 4주 5·6장, 5주 7·8장, 6주 9·10장, 7주부터 0. 두 장인 주는 앞 3일·뒤 4일). 올리기만 하고 내리지 않으며 `AWS_AUTO_PROGRESS=0`으로 끈다. 장별 교재는 `aws/guide/NN-*.md`, 연습 문제는 `NN-*-quiz.md`(카드 앞면이 질문이 되도록 `### Q번호. 질문`). 항목마다 개념 설명 → `**시험 포인트**` → `**예상 문제**`(정답은 `<details>`로 접음) → 💡 순서. `AWS_FROM`(기본 2026-12-28) 이전 날짜는 생성·백필·누락 판정에서 제외. `README.md`는 복습 카드에서 제외. 교재(`aws/guide/`) 카드는 `aws/PROGRESS` 장까지만 `items.json`에 들어가므로(0이면 전부), 진도를 바꾸면 `node app/build-data.mjs`를 돌려 커밋한다. 마지막 세트(없으면 `AWS_FROM`) 이후 7일(`AWS_PRACTICE_EVERY`)이 지나면 오늘 실행에서 `aws/practice/YYYY-MM-DD.md` 누적 문제 10개(1장~지금 장)를 함께 만든다
 
 ## 명령어
 

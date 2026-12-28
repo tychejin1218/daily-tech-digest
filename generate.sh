@@ -424,6 +424,38 @@ aws_area() {
 
 # AWS 자격증 (Solutions Architect – Associate 준비)
 # 지금 공부 중인 장(aws/PROGRESS의 숫자, aws/README.md 로드맵 기준 1~10)의 범위에서 만든다. 0이면 실전 단계 — 전 범위 섞어서
+# 진도 자동 변경: AWS_FROM부터 센 주차에 맞춰 aws/PROGRESS를 올린다 (aws/README.md 8주 계획).
+# 1주 1장, 2주 2장, 3주 3·4장, 4주 5·6장, 5주 7·8장, 6주 9·10장, 7주부터 실전(0).
+# 두 장을 보는 주는 앞 3일이 첫 장, 뒤 4일이 둘째 장. 올리기만 하고 내리지는 않으므로
+# "N장 시작"으로 먼저 넘겨 둔 진도는 유지된다. AWS_AUTO_PROGRESS=0으로 끈다.
+aws_scheduled_chapter() {
+  local days=$(( ( $(date -j -f "%Y-%m-%d" "$1" +%s) - $(date -j -f "%Y-%m-%d" "$AWS_FROM" +%s) ) / 86400 ))
+  local week=$(( days / 7 + 1 )) late=0
+  [ $(( days % 7 )) -ge 3 ] && late=1
+  case $week in
+    1) echo 1 ;;
+    2) echo 2 ;;
+    3|4|5|6) echo $(( (week - 3) * 2 + 3 + late )) ;;
+    *) echo 0 ;;
+  esac
+}
+aws_rank() { [ "$1" = "0" ] && echo 11 || echo "$1"; }
+AWS_PROGRESS_NOTE=""
+if aws_active "$DATE" && [ "$DATE_OVERRIDDEN" = "0" ] && [ "${AWS_AUTO_PROGRESS:-1}" != "0" ]; then
+  cur_ch=$(tr -dc '0-9' < "$BASE_DIR/aws/PROGRESS" 2>/dev/null); cur_ch="${cur_ch:-1}"
+  { [ "$cur_ch" -ge 0 ] && [ "$cur_ch" -le 10 ]; } 2>/dev/null || cur_ch=1
+  sched_ch=$(aws_scheduled_chapter "$DATE")
+  if [ "$(aws_rank "$sched_ch")" -gt "$(aws_rank "$cur_ch")" ]; then
+    echo "$sched_ch" > "$BASE_DIR/aws/PROGRESS"
+    if [ "$sched_ch" = "0" ]; then
+      AWS_PROGRESS_NOTE="📘 AWS 진도가 실전 단계로 넘어갔어요. 전 범위 카드가 열렸어요."
+    else
+      AWS_PROGRESS_NOTE="📘 AWS 진도가 ${sched_ch}장으로 넘어갔어요. ${sched_ch}장 교재 카드가 열렸어요."
+    fi
+    echo "[$DATE] AWS 진도 자동 변경: $cur_ch → $sched_ch"
+  fi
+fi
+
 if aws_active "$DATE" && [ ! -s "$AWS_DIR/${DATE}.md" ]; then
 AWS_CH=$(tr -dc '0-9' < "$BASE_DIR/aws/PROGRESS" 2>/dev/null)
 AWS_CH="${AWS_CH:-1}"
@@ -547,6 +579,9 @@ if [ "$DATE_OVERRIDDEN" = "0" ] && [ "${SKIP_GIT:-0}" != "1" ]; then
     NOTE="↺ 지난 며칠의 누락분도 함께 채웠어요."
   fi
   [ -f "$AUTH_FAIL_FLAG" ] && ALERT="🔑 Claude 로그인이 만료돼 생성을 멈췄어요. 터미널에서 claude 실행 후 /login 하면 다음 실행 때 자동으로 채워집니다."
+  if [ -n "$AWS_PROGRESS_NOTE" ]; then
+    [ -n "$NOTE" ] && NOTE="$NOTE"$'\n\n'"$AWS_PROGRESS_NOTE" || NOTE="$AWS_PROGRESS_NOTE"
+  fi
   DIGEST_ALERT="$ALERT" bash "$BASE_DIR/notify-telegram.sh" "$DATE" "$NOTE"
 fi
 

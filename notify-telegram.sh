@@ -23,6 +23,8 @@ msg="📚 오늘의 다이제스트 ($DATE)"
 failed=""
 while IFS='|' read -r dir label; do
   f="$BASE_DIR/$dir/$MONTH/${DATE}.md"
+  # AWS는 AWS_FROM(기본 2026-12-28)부터 생성하므로 그 이전 날짜에는 실패로 표시하지 않는다
+  [ "$dir" = "aws" ] && [[ "$DATE" < "${AWS_FROM:-2026-12-28}" ]] && continue
   if [ -s "$f" ]; then
     titles=$(grep '^### ' "$f" | sed 's/^### /• /')
     msg="$msg"$'\n\n'"$label"$'\n'"$titles"
@@ -36,6 +38,7 @@ database|Database
 architecture|아키텍처
 react|React
 kotlin|Kotlin
+aws|AWS
 CATS
 
 [ -n "$failed" ] && msg="$msg"$'\n\n'"⚠ 생성 실패: $failed"

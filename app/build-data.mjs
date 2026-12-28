@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const CATEGORIES = ['java', 'springboot', 'database', 'architecture', 'react', 'kotlin'];
+const CATEGORIES = ['java', 'springboot', 'database', 'architecture', 'react', 'kotlin', 'aws'];
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {

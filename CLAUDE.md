@@ -1,6 +1,6 @@
 # Daily Tech Digest
 
-매일 08:40 자동 실행되고 13:30에 누락분을 채우는 기술 학습 다이제스트. `generate.sh`가 Claude CLI를 호출해 6개 카테고리 파일을 생성하고 GitHub에 자동 push한다.
+매일 08:40 자동 실행되고 13:30에 누락분을 채우는 기술 학습 다이제스트. `generate.sh`가 Claude CLI를 호출해 7개 카테고리 파일(AWS는 2026-12-28부터)을 생성하고 GitHub에 자동 push한다.
 
 ## 금지 규칙
 
@@ -13,7 +13,7 @@
 
 ## 콘텐츠 방향
 
-독자는 Spring Boot + JPA로 일하는 백엔드 개발자(React·Kotlin은 입문자, 아키텍처는 AI 배경지식 없음). 어렵거나 지엽적인 주제보다 **실무에서 바로 쓰는 내용**을 쉽게 설명한다.
+독자는 Spring Boot + JPA로 일하는 백엔드 개발자(React·Kotlin·AWS는 입문자, 아키텍처는 AI 배경지식 없음). 어렵거나 지엽적인 주제보다 **실무에서 바로 쓰는 내용**을 쉽게 설명한다.
 
 - 전문 용어는 처음 나올 때 괄호로 한 줄 풀이, 짧은 코드 예시 포함, 항목당 약 1,000자 이내 (아키텍처는 약 4,000자)
 - 카테고리별 금지 주제:
@@ -24,6 +24,7 @@
   - **React**: 내부 구현(Fiber 등)·고급 최적화 위주 주제
   - **Kotlin**: 컴파일러 내부(바이트코드, CPS 변환), inline/crossinline/reified 같은 고급 주제
 - **아키텍처 커리큘럼**: 아키텍처 파일 수로 일차를 계산해 Lv1 기초 → Lv2 도메인·계층 설계 → Lv3 분산 시스템 → Lv4 클라우드 네이티브·가용성 → Lv5 실전 시스템 설계를 10일 단위로 순환
+- **AWS 커리큘럼**: Solutions Architect – Associate 시험 대비. AWS 파일 수로 일차를 계산해 9개 영역(보안·네트워킹·컴퓨팅·스토리지·DB·메시징·서버리스/컨테이너·고가용성/DR·모니터링/비용)을 하루씩 순환. 항목마다 개념 설명 → `**시험 포인트**` → `**예상 문제**`(정답은 `<details>`로 접음) → 💡 순서. 중복 확인은 전체 AWS 파일 대상. `AWS_FROM`(기본 2026-12-28) 이전 날짜는 생성·백필·누락 판정에서 제외
 
 ## 명령어
 
@@ -46,6 +47,7 @@ daily-tech-digest/
 ├── architecture/YYYY-MM/ # 아키텍처 (1개 항목, 일반 백엔드 아키텍처) — 월별 폴더
 ├── react/YYYY-MM/       # React 기초 (2개 항목) — 월별 폴더
 ├── kotlin/YYYY-MM/      # Kotlin 기초 (2개 항목) — 월별 폴더
+├── aws/YYYY-MM/         # AWS SAA 자격증 대비 (2개 항목, 예상 문제 포함) — 월별 폴더
 ├── app/                 # 복습 웹앱 (index.html + build-data.mjs → items.json. items.json은 자동 생성물이라 직접 수정 금지. 카드 ID가 `카테고리+제목` 해시라서 기존 `### 제목`을 고치면 그 카드의 학습 기록이 끊김)
 ├── generate.sh          # 생성 스크립트
 ├── notify-telegram.sh   # 생성 결과(오늘 제목·실패 카테고리)를 Telegram으로 전송
@@ -81,6 +83,6 @@ daily-tech-digest/
 - **스케줄**: 매일 08:40 (기본 실행) + 13:30 (catch-up — 08:40에 누락된 카테고리만 채움). launchd: `~/Library/LaunchAgents/com.tychejin1218.daily-tech-digest.plist`
 - **로그**: `generate.log`
 - **Telegram 알림**: 생성·push가 끝나면 `notify-telegram.sh`가 오늘 제목 목록, 실패한 카테고리, 복습 앱 링크를 보낸다. 봇 토큰과 chat id는 레포에 두지 않고 `~/.claude/channels/telegram/`(Telegram 플러그인 설정)에서 실행 시 읽는다. `TELEGRAM_NOTIFY=0`으로 끄고, `DRY_RUN=1 bash notify-telegram.sh`로 보낼 내용만 미리 본다. 이미 생성이 끝나 건너뛴 실행과 `DATE` 지정·`SKIP_GIT=1` 실행에서는 보내지 않는다
-- **generate.sh 동작**: 6개 파일 모두 존재하면 즉시 종료(catch-up guard). 누락분만 생성 → `node app/build-data.mjs`(복습 앱 데이터 갱신) → `git add .` → `git commit` → `git push origin main`. 각 카테고리 블록도 `[ ! -s "$DIR/${DATE}.md" ]` 가드로 보호되어 이미 완료된 카테고리는 건너뜀
+- **generate.sh 동작**: 오늘 카테고리 파일이 모두 존재하면 즉시 종료(catch-up guard). 누락분만 생성 → `node app/build-data.mjs`(복습 앱 데이터 갱신) → `git add .` → `git commit` → `git push origin main`. 각 카테고리 블록도 `[ ! -s "$DIR/${DATE}.md" ]` 가드로 보호되어 이미 완료된 카테고리는 건너뜀
 - **실패 재시도**: Claude 호출이 실패하거나 응답이 검증을 통과하지 못하면 같은 카테고리를 최대 3회 시도(`CLAUDE_TRIES`, 대기 `CLAUDE_RETRY_SLEEP`초). 끝내 실패하면 파일을 만들지 않는다. 단 **인증 오류**(로그인 만료 등)는 재시도해도 풀리지 않으므로 첫 오류에서 바로 멈추고, 그 실행의 나머지 카테고리와 백필 날짜도 모두 건너뛴다. 이때 Telegram 알림 맨 위에 "🔑 Claude 로그인 만료"가 표시되며, 터미널에서 `claude` 실행 후 `/login` 하면 다음 실행 때 자동 백필로 채워진다
 - **자동 백필**: 실행할 때마다 지난 3일(`BACKFILL_DAYS`, 0이면 끔) 중 빠진 카테고리가 있는 날을 먼저 채운 뒤 오늘분을 생성하고 한 번에 커밋한다. Mac이 꺼져 있던 주말이 다음 실행 때 메워진다. `DATE`를 직접 지정한 실행에서는 돌지 않고, `BACKFILL_FROM`(기본 2026-12-01) 이전 날짜는 건드리지 않는다. 3일보다 오래된 구멍은 `regenerate-broken.sh`로 채운다

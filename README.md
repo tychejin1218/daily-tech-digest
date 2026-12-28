@@ -1,7 +1,7 @@
 # Daily Tech Digest
 
 백엔드 개발자를 위한 일일 학습 노트.
-매일 08:40에 Claude CLI가 자동으로 Java, Spring Boot, Database, 아키텍처, React, Kotlin 관련 지식을 정리하고 GitHub에 푸시합니다. 13:30에는 아침에 빠진 카테고리만 다시 채웁니다.
+매일 08:40에 Claude CLI가 자동으로 Java, Spring Boot, Database, 아키텍처, React, Kotlin 관련 지식과 AWS 자격증(Solutions Architect – Associate) 대비 노트를 정리하고 GitHub에 푸시합니다. 13:30에는 아침에 빠진 카테고리만 다시 채웁니다.
 
 어렵거나 지엽적인 주제보다 **실무에서 바로 쓰는 내용**을 쉽게 설명하는 것이 목표입니다. 전문 용어에는 풀이를 붙이고, 짧은 코드 예시를 넣고, 제목은 한 줄로 씁니다.
 
@@ -17,6 +17,7 @@
 | [**architecture/**](architecture/) | 레이어드·DDD·MSA·가용성·실전 시스템 설계 (10일 단위로 단계 순환) | 1개/일 |
 | [**react/**](react/) | JSX, 컴포넌트, Hooks, 상태관리, Router (입문자 대상) | 2개/일 |
 | [**kotlin/**](kotlin/) | 기본 문법, null safety, 스코프 함수, 코루틴 기초, Java와 비교 (입문자 대상) | 2개/일 |
+| [**aws/**](aws/) | SAA 시험 대비: IAM, VPC, EC2, S3, RDS·DynamoDB, SQS·SNS, Lambda, DR, 비용 — 9개 영역을 하루씩 순환, 항목마다 예상 문제 1개 (2026-12-28~) | 2개/일 |
 
 > 2026-12-01에 기존 노트를 정리했습니다. IT 뉴스 카테고리를 없애고, 어렵거나 반복된 항목을 지워 주제별로 한 번씩만 남겼습니다. 그래서 그 이전 날짜에는 파일이 없는 날이 많습니다.
 
@@ -92,6 +93,7 @@ daily-tech-digest/
 ├── architecture/YYYY-MM/  # 아키텍처 (1개/일)
 ├── react/YYYY-MM/         # React 기초 (2개/일)
 ├── kotlin/YYYY-MM/        # Kotlin 기초 (2개/일)
+├── aws/YYYY-MM/           # AWS SAA 자격증 대비 (2개/일)
 ├── generate.sh            # 학습 노트 자동 생성 스크립트
 └── regenerate-broken.sh   # 손상·누락 날짜 백필 스크립트
 ```

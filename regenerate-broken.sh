@@ -7,8 +7,9 @@
 set -uo pipefail
 
 BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CATS="java springboot database architecture react kotlin"
-CAT_COUNT=$(echo $CATS | wc -w | tr -d ' ')
+CATS="java springboot database architecture react kotlin aws"
+# AWS 카테고리는 AWS_FROM부터 생성 — 그 이전 날짜는 누락으로 보지 않는다
+AWS_FROM="${AWS_FROM:-2026-12-28}"
 TODAY=$(date +%Y-%m-%d)
 
 DRY_RUN=0
@@ -85,13 +86,16 @@ else
   missing_dates=""
   while [[ "$current" < "$TODAY" ]]; do
     missing_count=0
+    cat_count=0
     for cat in $CATS; do
+      [ "$cat" = "aws" ] && [[ "$current" < "$AWS_FROM" ]] && continue
+      cat_count=$((cat_count + 1))
       m="${current:0:7}"
       f="$BASE_DIR/$cat/$m/${current}.md"
       [ ! -f "$f" ] && missing_count=$((missing_count + 1))
     done
     if [ "$missing_count" -ge 1 ]; then
-      echo "  [누락] $current (${missing_count}/${CAT_COUNT}개 카테고리)"
+      echo "  [누락] $current (${missing_count}/${cat_count}개 카테고리)"
       missing_dates="${missing_dates}${current}"$'\n'
       affected_dates="${affected_dates}${current}"$'\n'
     fi

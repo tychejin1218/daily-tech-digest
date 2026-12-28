@@ -23,7 +23,12 @@ DB_DIR="$BASE_DIR/database/$MONTH"
 ARCH_DIR="$BASE_DIR/architecture/$MONTH"
 REACT_DIR="$BASE_DIR/react/$MONTH"
 KOTLIN_DIR="$BASE_DIR/kotlin/$MONTH"
-mkdir -p "$JAVA_DIR" "$SPRING_DIR" "$DB_DIR" "$ARCH_DIR" "$REACT_DIR" "$KOTLIN_DIR"
+AWS_DIR="$BASE_DIR/aws/$MONTH"
+mkdir -p "$JAVA_DIR" "$SPRING_DIR" "$DB_DIR" "$ARCH_DIR" "$REACT_DIR" "$KOTLIN_DIR" "$AWS_DIR"
+
+# AWS(Solutions Architect Associate 준비) 카테고리는 AWS_FROM부터 생성한다. 그 이전 날짜는 생성·백필·누락 판정에서 제외
+AWS_FROM="${AWS_FROM:-2026-12-28}"
+aws_active() { [[ ! "$1" < "$AWS_FROM" ]]; }
 
 # 최근 누락 자동 백필: 지난 BACKFILL_DAYS일(기본 3일) 중 빠진 카테고리가 있는 날을 먼저 채운다.
 # Mac이 꺼져 있던 주말이나, 재시도까지 실패해 비어 있던 카테고리가 다음 실행 때 메워진다.
@@ -37,7 +42,8 @@ if [ "$DATE_OVERRIDDEN" = "0" ]; then
     i=$((i - 1))
     [[ "$d" < "$BACKFILL_FROM" ]] && continue
     missing=0
-    for cat in java springboot database architecture react kotlin; do
+    for cat in java springboot database architecture react kotlin aws; do
+      [ "$cat" = "aws" ] && ! aws_active "$d" && continue
       [ -s "$BASE_DIR/$cat/${d:0:7}/${d}.md" ] || missing=$((missing + 1))
     done
     [ "$missing" -eq 0 ] && continue
@@ -48,7 +54,7 @@ if [ "$DATE_OVERRIDDEN" = "0" ]; then
   done
 fi
 
-# Catch-up 가드: 오늘 6개 카테고리 파일이 모두 존재하고 비어있지 않으면 종료 (launchd RunAtLoad 중복 실행 방지)
+# Catch-up 가드: 오늘 카테고리 파일이 모두 존재하고 비어있지 않으면 종료 (launchd RunAtLoad 중복 실행 방지)
 # 단, 방금 백필한 파일이 있으면 종료하지 않고 아래 커밋 단계까지 진행한다
 if [ "$BACKFILLED" = "0" ] && \
    [ -s "$JAVA_DIR/${DATE}.md" ] && \
@@ -56,7 +62,8 @@ if [ "$BACKFILLED" = "0" ] && \
    [ -s "$DB_DIR/${DATE}.md" ] && \
    [ -s "$ARCH_DIR/${DATE}.md" ] && \
    [ -s "$REACT_DIR/${DATE}.md" ] && \
-   [ -s "$KOTLIN_DIR/${DATE}.md" ]; then
+   [ -s "$KOTLIN_DIR/${DATE}.md" ] && \
+   { ! aws_active "$DATE" || [ -s "$AWS_DIR/${DATE}.md" ]; }; then
   echo "[$DATE] 이미 생성 완료 — 건너뜀"
   exit 0
 fi
@@ -173,6 +180,7 @@ DB_FILE=$(get_filename "$DB_DIR")
 ARCH_FILE=$(get_filename "$ARCH_DIR")
 REACT_FILE=$(get_filename "$REACT_DIR")
 KOTLIN_FILE=$(get_filename "$KOTLIN_DIR")
+AWS_FILE=$(get_filename "$AWS_DIR")
 
 RECENT_JAVA=$(get_recent_topics "$BASE_DIR/java" 60)
 RECENT_SPRING=$(get_recent_topics "$BASE_DIR/springboot" 60)
@@ -180,6 +188,7 @@ RECENT_DB=$(get_recent_topics "$BASE_DIR/database" 60)  # 같은 주제 반복�
 RECENT_ARCH=$(get_recent_topics "$BASE_DIR/architecture" 60)  # 10일 단위로 단계가 순환하므로 직전 순환분까지 확인
 RECENT_REACT=$(get_recent_topics "$BASE_DIR/react" 60)
 RECENT_KOTLIN=$(get_recent_topics "$BASE_DIR/kotlin" 60)
+RECENT_AWS=$(get_recent_topics "$BASE_DIR/aws" 400)  # 시험 범위를 빠짐없이 돌도록 전체 기간을 확인
 
 # 아키텍처 커리큘럼 단계 자동 결정 — 메인 일일 파일(YYYY-MM-DD.md)만 카운트하여 오늘이 몇 일차인지 계산
 ARCH_COUNT=$(ls "$BASE_DIR/architecture"/[0-9][0-9][0-9][0-9]-[0-9][0-9]/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].md 2>/dev/null | wc -l | tr -d ' ')
@@ -376,6 +385,62 @@ ${RECENT_KOTLIN:-없음}
 EOF
 else
 echo "⊙ Kotlin 이미 존재 — 건너뜀"
+fi
+
+# AWS 자격증 (Solutions Architect – Associate 준비)
+# 오늘이 AWS 몇 일차인지로 9개 영역을 하루씩 순환한다 (같은 영역은 9일마다 돌아옴)
+if aws_active "$DATE" && [ ! -s "$AWS_DIR/${DATE}.md" ]; then
+AWS_COUNT=$(ls "$BASE_DIR/aws"/[0-9][0-9][0-9][0-9]-[0-9][0-9]/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].md 2>/dev/null | wc -l | tr -d ' ')
+AWS_DAY=$((AWS_COUNT + 1))
+case $(( (AWS_DAY - 1) % 9 )) in
+  0) AWS_AREA="보안·권한 — IAM(사용자·그룹·역할·정책), 최소 권한, STS·AssumeRole, 리소스 기반 정책, KMS 암호화, Secrets Manager vs Parameter Store, Cognito 기초" ;;
+  1) AWS_AREA="네트워킹 — VPC, 퍼블릭/프라이빗 서브넷, 라우팅 테이블, IGW·NAT Gateway, Security Group vs NACL, VPC 엔드포인트, VPC 피어링·Transit Gateway 기초" ;;
+  2) AWS_AREA="컴퓨팅 — EC2 인스턴스 유형, AMI, 구매 옵션(온디맨드·예약·스팟·Savings Plans), Auto Scaling, ELB(ALB·NLB) 차이와 선택" ;;
+  3) AWS_AREA="스토리지 — S3 스토리지 클래스·수명 주기·버전 관리·복제, EBS 볼륨 유형·스냅샷, EFS vs EBS vs S3 선택, 인스턴스 스토어" ;;
+  4) AWS_AREA="데이터베이스 — RDS 다중 AZ vs 읽기 전용 복제본, Aurora, DynamoDB(키 설계·용량 모드·DAX), ElastiCache(Redis·Memcached) 선택" ;;
+  5) AWS_AREA="디커플링·메시징 — SQS(표준·FIFO·가시성 타임아웃·DLQ), SNS 팬아웃, EventBridge, Kinesis vs SQS 선택" ;;
+  6) AWS_AREA="서버리스·컨테이너 — Lambda(동시성·콜드 스타트·트리거), API Gateway, ECS·Fargate·EKS 차이, Step Functions 기초" ;;
+  7) AWS_AREA="고가용성·재해 복구 — 리전·AZ, Route 53 라우팅 정책, CloudFront, DR 전략(백업·파일럿 라이트·웜 스탠바이·멀티 사이트), RTO/RPO, AWS Backup" ;;
+  *) AWS_AREA="모니터링·비용 최적화 — CloudWatch 지표·알람·로그, CloudTrail vs Config, 비용 탐색기·Budgets, 비용 관점의 아키텍처 선택(스팟, S3 클래스, 서버리스)" ;;
+esac
+echo "  AWS 영역: Day $AWS_DAY — ${AWS_AREA%% —*}"
+run_claude "$AWS_DIR/$AWS_FILE" "AWS" <<EOF
+${PREAMBLE}오늘($DATE) AWS Certified Solutions Architect – Associate 시험 대비 학습 노트 2개를 한국어 마크다운으로 작성해주세요.
+
+독자: Spring Boot 백엔드 개발자. 애플리케이션 개발은 익숙하지만 AWS 인프라는 입문~초급이고, 이 자격증을 준비 중.
+오늘의 영역: $AWS_AREA
+이 영역 안에서 시험에 자주 나오는 개념 2개를 고르세요. 특히 "A와 B 중 무엇을 고르나"처럼 헷갈리기 쉬운 비교를 우선합니다.
+
+작성 가이드:
+- 쉽게 설명. AWS 용어는 처음 나올 때 괄호로 한 줄 풀이하고, 가능하면 온프레미스나 Spring 개념에 빗대어 설명.
+- 필요하면 짧은 표·다이어그램·AWS CLI/설정 예시를 넣되, 콘솔 클릭 순서 안내는 금지.
+- 수치(한도, 기간, 가격 등)는 확실한 공식 값만 쓰고, 불확실하면 쓰지 말 것. 지어낸 사례·수치 금지.
+- 항목당 약 1,200자 이내.
+- 본문 안에 ### 소제목 금지 (소제목이 필요하면 **굵은 글씨**).
+
+최근에 이미 다룬 주제이므로 반드시 제외해주세요 (같은 서비스의 같은 개념을 다른 각도로 다시 다루는 것도 중복으로 간주):
+${RECENT_AWS:-없음}
+
+형식 (항목 사이는 --- 로 구분, 마지막 항목 뒤에는 --- 없음):
+### 제목 (한 줄, 40자 이내. 번호·접두어·부제·대시 금지)
+개념 설명 (예시 포함)
+
+**시험 포인트**
+- 시험에서 정답을 가르는 핵심 사실 2~4개
+
+**예상 문제**
+시험과 비슷한 상황형 문제 1개와 보기 A~D
+
+<details><summary>정답 보기</summary>
+
+정답: X — 한두 문장 해설 (오답이 왜 틀렸는지 포함)
+
+</details>
+
+> 💡 **왜 중요한가**: 한 문장
+EOF
+elif aws_active "$DATE"; then
+echo "⊙ AWS 이미 존재 — 건너뜀"
 fi
 
 echo "[$DATE] 다이제스트 생성 완료!"

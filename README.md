@@ -19,13 +19,32 @@
 | [**architecture/**](architecture/) | 레이어드·DDD·MSA·가용성·실전 시스템 설계 (10일 단위로 단계 순환) | 1개/일 |
 | [**react/**](react/) | JSX, 컴포넌트, Hooks, 상태관리, Router (입문자 대상) | 2개/일 |
 | [**kotlin/**](kotlin/) | 기본 문법, null safety, 스코프 함수, 코루틴 기초, Java와 비교 (입문자 대상) | 2개/일 |
-| [**aws/**](aws/) ([로드맵](aws/README.md)) | SAA 시험 대비 — 로드맵·장별 교재·연습 문제, 매일 노트는 지금 공부 중인 장(`aws/PROGRESS`) 범위에서 개념 2개 + 예상 문제 (2026-12-28~) | 2개/일 |
+| [**aws/**](aws/) | SAA 시험 대비 — 지금 공부 중인 장 범위에서 개념 2개 + 예상 문제 (2026-12-28~). 7일마다 누적 문제 10개 추가 | 2개/일 |
 
 > 2026-12-01에 기존 노트를 정리했습니다. IT 뉴스 카테고리를 없애고, 어렵거나 반복된 항목을 지워 주제별로 한 번씩만 남겼습니다. 그래서 그 이전 날짜에는 파일이 없는 날이 많습니다.
 
 ## 가이드
 
 주제별로 기본 개념부터 실무 패턴까지 정리한 학습 자료입니다.
+
+### [AWS Solutions Architect – Associate](aws/README.md)
+
+시험 범위를 10개 장으로 나눈 교재와 장별 연습 문제 10개씩입니다. 전체 계획은 [로드맵](aws/README.md)에 있습니다.
+
+| # | 교재 | 연습 문제 | 내용 |
+|---|------|-----------|------|
+| 01 | [security](aws/guide/01-security.md) | [quiz](aws/guide/01-security-quiz.md) | IAM, STS, SCP, KMS, Secrets Manager, Cognito |
+| 02 | [compute](aws/guide/02-compute.md) | [quiz](aws/guide/02-compute-quiz.md) | EC2 구매 옵션, ELB, Auto Scaling |
+| 03 | [storage](aws/guide/03-storage.md) | [quiz](aws/guide/03-storage-quiz.md) | EBS, EFS, S3 스토리지 클래스·복제·객체 잠금 |
+| 04 | [data-transfer](aws/guide/04-data-transfer.md) | [quiz](aws/guide/04-data-transfer-quiz.md) | Storage Gateway, FSx, DataSync, Snow 패밀리, AWS Backup |
+| 05 | [cdn-database](aws/guide/05-cdn-database.md) | [quiz](aws/guide/05-cdn-database-quiz.md) | CloudFront, RDS, Aurora, ElastiCache, DynamoDB |
+| 06 | [analytics-integration](aws/guide/06-analytics-integration.md) | [quiz](aws/guide/06-analytics-integration-quiz.md) | Athena, Kinesis, SQS, SNS, EventBridge, API Gateway |
+| 07 | [security-governance](aws/guide/07-security-governance.md) | [quiz](aws/guide/07-security-governance-quiz.md) | WAF, Shield, Organizations, CloudWatch, CloudTrail, Config |
+| 08 | [network](aws/guide/08-network.md) | [quiz](aws/guide/08-network-quiz.md) | Route 53, VPC, NAT Gateway, VPN, Direct Connect, 엔드포인트 |
+| 09 | [automation-serverless](aws/guide/09-automation-serverless.md) | [quiz](aws/guide/09-automation-serverless-quiz.md) | CloudFormation, ECS, EKS, Fargate, Lambda |
+| 10 | [dr-cost](aws/guide/10-dr-cost.md) | [quiz](aws/guide/10-dr-cost-quiz.md) | DR 전략, RTO/RPO, 비용 도구, ML 서비스 이름 |
+
+진도(`aws/PROGRESS`의 장 번호)는 8주 계획에 맞춰 `generate.sh`가 자동으로 올립니다. 매일 노트와 누적 문제는 그 장 범위에서 나오고, 복습 앱의 교재 카드도 그 장까지만 열립니다. 먼저 넘기려면 `aws/PROGRESS` 숫자를 바꾸고 `node app/build-data.mjs`를 실행합니다(0은 전 범위 실전 단계).
 
 ### [JPA 핵심 개념](java/jpa/)
 
@@ -80,6 +99,9 @@ bash regenerate-broken.sh --dry-run
 # Telegram 알림 내용 미리 보기 (보내지 않음)
 DRY_RUN=1 bash notify-telegram.sh
 
+# AWS 진도 자동 변경 없이 실행
+AWS_AUTO_PROGRESS=0 bash generate.sh
+
 # 실행 로그 확인
 cat generate.log
 ```
@@ -96,6 +118,13 @@ daily-tech-digest/
 ├── react/YYYY-MM/         # React 기초 (2개/일)
 ├── kotlin/YYYY-MM/        # Kotlin 기초 (2개/일)
 ├── aws/YYYY-MM/           # AWS SAA 자격증 대비 (2개/일)
+│   ├── README.md          # 로드맵 (시험 개요, 10개 장, 8주 계획)
+│   ├── PROGRESS           # 지금 공부 중인 장 번호 (자동으로 올라감)
+│   ├── guide/             # 장별 교재·연습 문제
+│   └── practice/          # 7일마다 생성되는 누적 문제 세트
+├── app/                   # 복습 웹앱
+├── paused-categories      # 일시 중지한 카테고리 목록
 ├── generate.sh            # 학습 노트 자동 생성 스크립트
+├── notify-telegram.sh     # 생성 결과 Telegram 알림
 └── regenerate-broken.sh   # 손상·누락 날짜 백필 스크립트
 ```

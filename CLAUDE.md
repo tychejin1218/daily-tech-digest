@@ -30,6 +30,7 @@
 
 ```bash
 bash generate.sh          # 수동 실행 (생성 → git add . → commit → push 자동 수행)
+AWS_AUTO_PROGRESS=0 bash generate.sh         # AWS 진도 자동 변경 없이 실행
 DATE=2026-11-29 SKIP_GIT=1 bash generate.sh  # 특정 날짜 백필 (커밋·푸시 생략)
 bash regenerate-broken.sh --dry-run          # 손상·누락 날짜 확인 (실행하면 재생성 + push)
 launchctl start com.tychejin1218.daily-tech-digest  # launchd 즉시 실행
@@ -49,7 +50,7 @@ daily-tech-digest/
 ├── kotlin/YYYY-MM/      # Kotlin 기초 (2개 항목) — 월별 폴더
 ├── aws/YYYY-MM/         # AWS SAA 자격증 대비 (2개 항목, 예상 문제 포함) — 월별 폴더
 │   ├── README.md        # 로드맵 (시험 개요, 10개 장, 8주 계획)
-│   ├── PROGRESS         # 지금 공부 중인 장 번호
+│   ├── PROGRESS         # 지금 공부 중인 장 번호 (generate.sh가 주차에 맞춰 자동으로 올림)
 │   ├── guide/           # 장별 교재·연습 문제 — 일일분 아님
 │   └── practice/        # 7일마다 자동 생성되는 누적 문제 세트
 ├── app/                 # 복습 웹앱 (index.html + build-data.mjs → items.json. items.json은 자동 생성물이라 직접 수정 금지. 카드 ID가 `카테고리+제목` 해시라서 기존 `### 제목`을 고치면 그 카드의 학습 기록이 끊김)
@@ -86,6 +87,8 @@ daily-tech-digest/
 ## 자동화
 
 - **일시 중지**: 2026-12-29부터 AWS 시험 준비 기간 동안 java·springboot·database·architecture·react·kotlin 생성을 `paused-categories`로 멈춰 두었다. 다시 켤 때는 해당 줄을 지우고, 멈춘 기간이 백필되지 않도록 `generate.sh`의 `BACKFILL_FROM`과 `regenerate-broken.sh`의 `SCAN_FROM` 기본값을 재개일로 올린다
+
+- **AWS 진도 자동 변경**: `DATE`를 지정하지 않은 실행에서 AWS 노트를 만들기 전에 `aws/PROGRESS`를 주차 계획에 맞춰 올린다. 바뀐 날은 같은 커밋에 `items.json`(새로 열린 교재 카드)이 함께 들어가고 Telegram 알림에 "📘 AWS 진도가 N장으로 넘어갔어요"가 붙는다. 오늘 파일이 이미 다 있어 건너뛴 실행에서는 바뀌지 않는다
 
 - **스케줄**: 매일 08:40 (기본 실행) + 13:30 (catch-up — 08:40에 누락된 카테고리만 채움). launchd: `~/Library/LaunchAgents/com.tychejin1218.daily-tech-digest.plist`
 - **로그**: `generate.log`
